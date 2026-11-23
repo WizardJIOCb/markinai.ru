@@ -37,11 +37,27 @@ pageContent.steps.forEach((step, index) => {
   item.querySelector('h3').textContent = step.title;
   item.querySelector('p').textContent = step.text;
 });
-pageContent.stories.forEach((story, index) => {
-  const image = $(`[data-slide-image="${index}"]`);
-  image.src = story.image; image.alt = story.name;
-  $(`[data-slide="${index}"]`).setAttribute('aria-label', story.name);
+const stories = [...pageContent.stories, ...(pageContent.extraStories || [])];
+const dots = $('.slide-dots');
+stories.forEach((story, index) => {
+  let image = $(`[data-slide-image="${index}"]`);
+  let dot = $(`[data-slide="${index}"]`);
+  if (!image) {
+    image = document.createElement('img');
+    image.className = 'hero-photo';
+    image.dataset.slideImage = index;
+    $('.portrait-frame').append(image);
+    dot = document.createElement('button');
+    dot.type = 'button';
+    dot.dataset.slide = index;
+    dots.append(dot);
+  } else {
+    image.src = story.image;
+  }
+  image.alt = story.name;
+  dot.setAttribute('aria-label', story.name);
 });
+$('.slide-counter span:last-child').textContent = '/ ' + String(stories.length).padStart(2, '0');
 $('[data-filter="all"] span').textContent = works.length;
 $('#selected-work').replaceChildren(new Option('Пока выбираю', 'Пока выбираю'), ...works.map(work => new Option(work.name, work.id)), new Option('Своя идея', 'Своя идея'));
 $('#empty-state').hidden = works.length > 0;
@@ -90,7 +106,7 @@ function enablePhotoSwipe(button, move) {
   }, {passive: false});
 }
 
-function addPreviewControls(photo, images, title) {
+function addPreviewControls(photo, images, title, renderSlide) {
   if (images.length < 2) return;
   const frame = document.createElement('div');
   frame.className = 'preview-frame';
@@ -105,8 +121,11 @@ function addPreviewControls(photo, images, title) {
   function move(step) {
     const index = (Number(photo.dataset.photoIndex || 0) + step + images.length) % images.length;
     photo.dataset.photoIndex = index;
-    image.src = images[index];
-    image.alt = `${title}. Фото ${index + 1} из ${images.length}`;
+    if (renderSlide) renderSlide(index);
+    else {
+      image.src = images[index];
+      image.alt = `${title}. Фото ${index + 1} из ${images.length}`;
+    }
     status.textContent = `${index + 1} / ${images.length}`;
   }
   function control(label, symbol, step) {
@@ -117,7 +136,7 @@ function addPreviewControls(photo, images, title) {
     button.addEventListener('click', () => move(step));
     return button;
   }
-  controls.append(control('Предыдущее фото', '‹', -1), status, control('Следующее фото', '›', 1));
+  controls.append(control('Назад', '‹', -1), status, control('Вперёд', '›', 1));
   frame.append(controls);
   enablePhotoSwipe(photo, move);
   frame.addEventListener('keydown', event => {
@@ -126,6 +145,8 @@ function addPreviewControls(photo, images, title) {
     move(event.key === 'ArrowLeft' ? -1 : 1);
   });
 }
+
+const isVideo = url => /\.(mp4|webm)$/i.test(url);
 
 function renderJournal(key) {
   const items = (pageContent[key] || []).filter(item => item.visible);
@@ -137,15 +158,29 @@ function renderJournal(key) {
     const open = document.createElement('button'); open.type = 'button'; open.className = 'journal-open';
     open.setAttribute('aria-label', `Рассмотреть: ${item.title}`);
     let preview;
-    if (item.images?.length) {
+    const slides = [...(item.images || []), ...(item.videos || [])];
+    if (slides.length) {
       const photo = document.createElement('div'); photo.className = 'journal-cover';
-      const img = document.createElement('img'); img.src = item.images[0]; img.alt = item.title; img.loading = 'lazy';
-      photo.append(img);
-      if (item.images.length > 1) {
+      function cover(index) {
+        const url = slides[index];
+        if (isVideo(url)) {
+          const video = document.createElement('video');
+          video.muted = true; video.playsInline = true; video.preload = 'metadata'; video.src = url;
+          const play = document.createElement('span');
+          play.className = 'review-play'; play.textContent = '▶ Смотреть видео';
+          photo.replaceChildren(video, play);
+        } else {
+          const img = document.createElement('img');
+          img.alt = item.title; img.loading = 'lazy'; img.src = url;
+          photo.replaceChildren(img);
+        }
+      }
+      cover(0);
+      if (slides.length > 1) {
         preview = open.cloneNode(false);
         preview.append(photo);
         card.append(preview);
-        addPreviewControls(preview, item.images, item.title);
+        addPreviewControls(preview, slides, item.title, cover);
       } else {
         open.append(photo);
       }
@@ -154,14 +189,15 @@ function renderJournal(key) {
     if (key === 'events' && item.date) { const date = document.createElement('time'); date.dateTime = item.date; date.textContent = eventDate(item.date); copy.append(date); }
     const title = document.createElement('h3'); title.textContent = item.title; copy.append(title);
     if (item.text) { const text = document.createElement('p'); text.textContent = item.text; copy.append(text); }
-    const more = document.createElement('span'); more.className = 'text-link'; more.textContent = item.images?.length ? 'Рассмотреть историю ↗' : 'Читать историю ↗'; copy.append(more);
+    const more = document.createElement('span'); more.className = 'text-link'; more.textContent = slides.length ? 'Рассмотреть историю ↗' : 'Читать историю ↗'; copy.append(more);
     open.append(copy); card.append(open); target.append(card);
     function openStory() {
       $('#journal-title').textContent = item.title; $('#journal-text').textContent = item.text;
       $('#journal-date').textContent = key === 'events' && item.date ? eventDate(item.date) : key === 'reviews' ? 'Фото и отзывы покупательниц' : 'Проект Фарфории';
       $('#journal-source').hidden = !item.source; $('#journal-source').href = item.source || pageContent.sections.telegram;
-      renderGallery($('#journal-gallery'), item.images || [], item.title, Number(preview?.dataset.photoIndex || 0));
+      renderGallery($('#journal-gallery'), slides, item.title, Number(preview?.dataset.photoIndex || 0));
       $('#journal-dialog').showModal(); animateDialog($('#journal-dialog'));
+      $('#journal-gallery video')?.play().catch(() => {});
     }
     open.addEventListener('click', openStory);
     preview?.addEventListener('click', openStory);
@@ -170,6 +206,7 @@ function renderJournal(key) {
 const formatDate = date => new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', {day:'numeric',month:'long',year:'numeric'});
 const eventDate = date => `${new Date(date + 'T23:59:59') < new Date() ? 'Из архива · ' : ''}${formatDate(date)}`;
 renderJournal('reviews'); renderJournal('events');
+$('#journal-dialog').addEventListener('close', () => $('#journal-gallery video')?.pause());
 
 function renderGallery(target, images, title, initialIndex = 0) {
   target.replaceChildren(); target.hidden = !images.length;
@@ -181,22 +218,43 @@ function renderGallery(target, images, title, initialIndex = 0) {
   const error = document.createElement('p'); error.className = 'gallery-error'; error.hidden = true; error.textContent = 'Фото не загрузилось. Попробуйте другой снимок или откройте публикацию мастера.'; stage.append(error);
   image.addEventListener('error', () => { error.hidden = false; }); image.addEventListener('load', () => { error.hidden = true; });
   const controls = document.createElement('div'); controls.className = 'gallery-controls'; controls.hidden = images.length < 2;
-  const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = '←'; previous.setAttribute('aria-label','Предыдущая фотография');
+  const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = '←'; previous.setAttribute('aria-label','Назад');
   const status = document.createElement('span'); status.setAttribute('aria-live','polite');
-  const next = document.createElement('button'); next.type = 'button'; next.textContent = '→'; next.setAttribute('aria-label','Следующая фотография');
+  const next = document.createElement('button'); next.type = 'button'; next.textContent = '→'; next.setAttribute('aria-label','Вперёд');
   controls.append(previous,status,next);
-  const thumbs = document.createElement('div'); thumbs.className = 'gallery-thumbs'; thumbs.hidden = images.length < 2; thumbs.setAttribute('role','group'); thumbs.setAttribute('aria-label','Фотографии');
+  const thumbs = document.createElement('div'); thumbs.className = 'gallery-thumbs'; thumbs.hidden = images.length < 2; thumbs.setAttribute('role','group'); thumbs.setAttribute('aria-label','Выбор кадра');
   const buttons = images.map((url,i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label',`Фото ${i+1}`);
-    const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; b.append(img); b.addEventListener('click', () => show(i)); thumbs.append(b); return b;
+    const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-label', `${isVideo(url) ? 'Видео' : 'Фото'} ${i+1}`);
+    if (isVideo(url)) b.textContent = '▶';
+    else {
+      const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; b.append(img);
+    }
+    b.addEventListener('click', () => show(i)); thumbs.append(b); return b;
   });
   function show(i) {
-    index = (i + images.length) % images.length; error.hidden = true; image.src = images[index]; image.alt = `${title}. Фото ${index+1} из ${images.length}`;
+    index = (i + images.length) % images.length;
+    const url = images[index];
+    const previousVideo = stage.querySelector('video');
+    if (previousVideo) { previousVideo.pause(); previousVideo.remove(); }
+    error.hidden = true;
+    zoom.hidden = isVideo(url);
+    if (zoom.hidden) {
+      const video = document.createElement('video');
+      video.controls = true; video.playsInline = true; video.preload = 'metadata';
+      video.setAttribute('aria-label', title);
+      video.src = url;
+      video.addEventListener('error', () => { error.textContent = 'Видео не загрузилось.'; error.hidden = false; });
+      stage.prepend(video);
+    } else {
+      error.textContent = 'Фото не загрузилось. Попробуйте другой снимок или откройте публикацию мастера.';
+      image.src = url; image.alt = `${title}. Фото ${index+1} из ${images.length}`;
+    }
     status.textContent = `${index+1} / ${images.length}`;
     buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(i === index)));
   }
   previous.addEventListener('click', () => show(index-1)); next.addEventListener('click', () => show(index+1));
-  target.onkeydown = event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); show(index+(event.key === 'ArrowLeft' ? -1 : 1)); } };
+  target.onkeydown = event => { if (event.target.tagName !== 'VIDEO' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { event.preventDefault(); show(index+(event.key === 'ArrowLeft' ? -1 : 1)); } };
   if (images.length > 1) enablePhotoSwipe(zoom, step => show(index + step));
   zoom.addEventListener('click', () => {
     $('#photo-large').src = images[index]; $('#photo-large').alt = image.alt;
@@ -269,7 +327,6 @@ $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
   $('#empty-state').hidden = $$('.work-card').some(card => !card.hidden);
 }));
 
-const stories = pageContent.stories;
 let currentStory = 0;
 let storyTimer;
 let stageVisible = false;
@@ -296,6 +353,7 @@ function syncStories() {
 function showStory(index) {
   currentStory = index;
   $$('[data-slide-image]').forEach((image, i) => {
+    if ((i === index || i === index + 1) && !image.hasAttribute('src')) image.src = stories[i].image;
     image.classList.toggle('is-current', i === index);
     image.setAttribute('aria-hidden', String(i !== index));
   });
@@ -303,7 +361,9 @@ function showStory(index) {
     button.classList.toggle('is-current', i === index);
     button.setAttribute('aria-pressed', String(i === index));
   });
-  $('#slide-current').textContent = `0${index + 1}`;
+  const dot = dots.children[index];
+  dots.scrollLeft = dot.offsetLeft - (dots.clientWidth - dot.offsetWidth) / 2;
+  $('#slide-current').textContent = String(index + 1).padStart(2, '0');
 }
 new IntersectionObserver(entries => {
   stageVisible = entries[0].isIntersecting;

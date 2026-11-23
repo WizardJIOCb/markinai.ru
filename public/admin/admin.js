@@ -10,6 +10,8 @@ let media = [], chooseImage, uploading = false;
 function normalizeState() {
   state.reviews ||= []; state.events ||= [];
   state.extraLooks ||= [];
+  state.extraStories ||= [];
+  state.reviews.forEach(review => review.videos ||= []);
   state.products.forEach(p => p.images = [p.image, ...(p.images || []).filter(url => url !== p.image)]);
 }
 let setupToken = new URLSearchParams(location.hash.slice(1)).get('setup');
@@ -21,7 +23,7 @@ new ResizeObserver(entries => document.documentElement.style.setProperty('--noti
 async function api(path, options = {}) {
   const headers = { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...options.headers };
   const response = await fetch('/api/' + path, { ...options, headers, cache: 'no-store' });
-  const data = await response.json().catch(() => ({ error: response.status === 413 ? 'Файл слишком большой. Максимум 12 МБ.' : 'Сервер временно недоступен. Попробуйте ещё раз.' }));
+  const data = await response.json().catch(() => ({ error: response.status === 413 ? `Файл слишком большой. Максимум ${path === 'admin/upload-video' ? 64 : 12} МБ.` : 'Сервер временно недоступен. Попробуйте ещё раз.' }));
   if (!response.ok) {
     if (response.status === 401) notice('Сеанс закончился. Скачайте копию изменений и войдите заново.', true);
     throw Object.assign(new Error(data.error || 'Не удалось выполнить запрос. Попробуйте ещё раз.'), data);
@@ -167,17 +169,16 @@ function renderSection() {
     form.append(f.type === 'image' ? imageField(f.label, state.sections[f.id], update) : field(f.label, state.sections[f.id], update, f.type === 'url' ? 'url' : f.type === 'phone' ? 'tel' : 'text'));
   });
   $('#editor').append(form);
-  if (view === 'Украшения в жизни') renderExtraLooks();
+  if (view === 'Украшения в жизни') renderExtraPhotos(state.extraLooks, 'Добавить фото образа', 'caption');
 }
 
-function renderExtraLooks() {
-  const looks = state.extraLooks;
+function renderExtraPhotos(looks, addLabel, textKey) {
   const list = el('div', undefined, 'section-list');
   const refresh = () => { markDirty(); render(); };
   looks.forEach((look, i) => {
     const panel = el('div', undefined, 'panel');
     panel.append(imageField(`Дополнительное фото ${i + 1}`, look.image, url => look.image = url));
-    panel.append(field('Подпись, необязательно', look.caption, value => look.caption = value, 'text', 250));
+    panel.append(field(textKey === 'name' ? 'Название слайда' : 'Подпись, необязательно', look[textKey], value => look[textKey] = value, 'text', 250));
     const actions = el('div', undefined, 'actions');
     for (const [step, label] of [[-1, 'Выше ↑'], [1, 'Ниже ↓']]) {
       const move = button(label, () => {
@@ -190,8 +191,8 @@ function renderExtraLooks() {
     actions.append(button('Убрать фото', () => { looks.splice(i, 1); refresh(); }, 'danger'));
     panel.append(actions); list.append(panel);
   });
-  list.append(button('Добавить фото образа', () => openMedia(url => {
-    looks.push({image: url, caption: ''});
+  list.append(button(addLabel, () => openMedia(url => {
+    looks.push({image: url, [textKey]: textKey === 'name' ? `Слайд ${state.stories.length + looks.length + 1}` : ''});
     refresh();
   }, true)));
   $('#editor').append(list);
@@ -229,7 +230,7 @@ function galleryField(item, product = false) {
 
 function renderEntries(key) {
   const isEvent = key === 'events';
-  heading(isEvent ? 'СОБытия' : 'Отзывы и фото покупательниц', isEvent ? 'Проекты, выставки и ярмарки. Дату можно оставить пустой.' : 'Фото в украшениях и скриншоты отзывов. Добавляйте только согласованные материалы, без личных контактов.', button(isEvent ? 'Добавить событие' : 'Добавить отзыв', () => {
+  heading(isEvent ? 'СОБытия' : 'Отзывы и фото покупательниц', isEvent ? 'Проекты, выставки и ярмарки. Дату можно оставить пустой.' : 'Фотографии, видео и отзывы покупательниц. Добавляйте только согласованные материалы, без личных контактов.', button(isEvent ? 'Добавить событие' : 'Добавить отзыв', () => {
     state[key].unshift({id:crypto.randomUUID(),title:isEvent ? 'Новое событие' : 'Новый отзыв',text:'',images:[],source:'',date:'',visible:false}); markDirty(); render();
   }, ''));
   if (!state[key].length) $('#editor').append(el('p', 'Добавьте первую запись. Она появится на сайте после включения показа и сохранения.', 'empty'));
@@ -241,6 +242,7 @@ function renderEntries(key) {
     if (isEvent) panel.append(field('Дата, необязательно', item.date || '', value => item.date = value, 'date', 10));
     panel.append(field(isEvent ? 'Рассказ о событии' : 'Текст или подпись к отзыву', item.text, value => item.text = value, 'text', 10000));
     panel.append(galleryField(item));
+    if (!isEvent) panel.append(reviewVideos(item));
     panel.append(field('Ссылка на публикацию мастера, необязательно', item.source, value => item.source = value, 'url', 1000));
     panel.append(check('Показывать на сайте', item.visible, value => item.visible = value));
     const actions = el('div', undefined, 'actions');
@@ -253,6 +255,47 @@ function renderEntries(key) {
   });
   $('#editor').append(list);
 }
+
+function reviewVideos(item) {
+  const videos = item.videos ||= [];
+  const group = el('div', undefined, 'gallery-editor');
+  group.append(el('h3', 'Видео отзыва'));
+  const list = el('div', undefined, 'gallery-editor-grid');
+  videos.forEach((url, index) => {
+    const row = el('div', undefined, 'gallery-editor-item');
+    const video = el('video');
+    video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.src = url;
+    row.append(video, button('Убрать видео', () => {
+      videos.splice(index, 1); markDirty(); render();
+    }, 'danger'));
+    list.append(row);
+  });
+  const add = button('Добавить видео', () => {
+    const dialog = $('#video-dialog');
+    const input = $('#video-file');
+    const status = $('#video-status');
+    status.textContent = ''; input.value = '';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 64 * 1024 * 1024) { status.textContent = 'Видео больше 64 МБ.'; return; }
+      const close = dialog.querySelector('[data-close]');
+      uploading = true; input.disabled = true; close.disabled = true;
+      status.textContent = 'Загружаем видео…';
+      try {
+        const form = new FormData(); form.append('file', file);
+        const data = await api('admin/upload-video', {method: 'POST', body: form});
+        videos.push(data.url); markDirty(); dialog.close(); render();
+      } catch (error) { status.textContent = error.message; }
+      finally { uploading = false; input.disabled = false; close.disabled = false; input.value = ''; }
+    };
+    dialog.showModal();
+  });
+  add.disabled = videos.length >= 20;
+  group.append(list, add);
+  return group;
+}
+$('#video-dialog').addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
 
 function renderLibrary() {
   heading('Библиотека фото', 'Загрузите фотографии с телефона. Они сразу сохранятся в библиотеке: позже можно открыть админку на компьютере и выбрать их для карточек, отзывов или событий.', button('Загрузить фотографии', () => openMedia(null)));
@@ -327,7 +370,10 @@ function render() {
   if (view === 'products') renderProducts();
   else if (view === 'media') renderLibrary();
   else if (view === 'reviews' || view === 'events') renderEntries(view);
-  else if (view === 'stories') renderRepeater('stories', 'Фотографии первого экрана', 'Три истории сменяются вместе с маленькой карточкой. Они редактируются отдельно от галереи.', [['name','Название истории'],['image','Большая фотография','image'],['detailImage','Маленькая фотография','image'],['source','Ссылка на публикацию','url']]);
+  else if (view === 'stories') {
+    renderRepeater('stories', 'Фотографии первого экрана', 'После трёх основных фотографий можно добавить новые слайды. Изменения появятся после сохранения.', [['name','Название слайда'],['image','Фотография','image']]);
+    renderExtraPhotos(state.extraStories, 'Добавить фото в карусель', 'name');
+  }
   else if (view === 'faq') renderRepeater('faq', 'Ответы на вопросы', 'Добавляйте и редактируйте вопросы покупателей.', [['question','Вопрос'],['answer','Ответ']]);
   else if (view === 'steps') renderRepeater('steps', 'Как заказать', 'Три шага от знакомства к заказу.', [['title','Название шага'],['text','Описание']]);
   else if (view === 'history') renderHistory();

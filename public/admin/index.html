@@ -36,5 +36,11 @@
   </div>
   <dialog id="media-dialog" aria-labelledby="media-title"><div class="dialog-heading"><div><p class="eyebrow">Библиотека фотографий</p><h2 id="media-title">Выберите фотографию</h2></div><button class="secondary" data-close="media-dialog" aria-label="Закрыть фотографии">Закрыть</button></div><p>JPEG, PNG, WebP и фото iPhone HEIC/HEIF до 12 МБ и 24 мегапикселей. Фото уменьшается и очищается от метаданных. Загруженные фото доступны и с телефона, и с компьютера.</p><label class="upload">Загрузить фотографии<input id="upload" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label><p id="media-status" role="status" aria-live="polite"></p><div id="media-grid" class="media-grid"></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="actions"><button id="confirm-yes">Продолжить</button><button class="secondary" data-close="confirm-dialog">Отмена</button></div></dialog>
+  <dialog id="video-dialog" aria-labelledby="video-title">
+    <div class="dialog-heading"><h2 id="video-title">Видео для отзыва</h2><button class="secondary" data-close="video-dialog">Закрыть</button></div>
+    <p>MP4 (H.264) или WebM, до 64 МБ и 4K. Видео появится в отзыве после сохранения.</p>
+    <label class="upload">Выбрать видео<input id="video-file" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
+    <p id="video-status" role="status"></p>
+  </dialog>
 </body>
 </html>

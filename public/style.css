@@ -80,7 +80,9 @@ button:active, a:active { transform: translateY(1px) scale(.98); }
 .hero-photo.is-current { opacity: 1; z-index: 1; }
 .hero-photo.product-portrait { object-position: center; }
 .stage-controls { display: flex; align-items: center; justify-content: flex-end; gap: var(--s24); padding-top: var(--s16); }
-.slide-dots { display: flex; gap: var(--s4); }
+.hero-stage { min-width: 0; }
+.slide-dots { position: relative; display: flex; gap: var(--s4); min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.slide-dots button, .stage-controls .icon-button, .slide-counter { flex-shrink: 0; }
 .slide-dots button { position: relative; width: 24px; height: 32px; padding: 0; background: none; border-radius: 8px; }
 .slide-dots button::before { content: ''; position: absolute; width: 8px; height: 8px; top: 12px; left: 8px; border-radius: 50%; background: var(--ink); opacity: .2; transition: opacity 300ms var(--curve), transform 500ms var(--curve); }
 .slide-dots button.is-current::before { opacity: 1; transform: scale(1.2); }
@@ -363,6 +365,9 @@ dialog.is-closing::backdrop { opacity: 0; }
 .preview-frame { position: relative; }
 .swipe-photo { touch-action: pan-y pinch-zoom; }
 .journal-card:has(.preview-frame) > .journal-open { height: auto; }
+.journal-cover video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.review-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 999px; padding: 8px 16px; background: var(--paper); white-space: nowrap; }
+.gallery-stage video { display: block; width: 100%; max-height: min(480px, 65dvh); background: #161616; }
 .preview-controls { position: absolute; bottom: 12px; right: 12px; display: flex; align-items: center; background: var(--paper); color: var(--ink); border-radius: 999px; box-shadow: 0 1px 6px #342f3226; }
 .preview-controls span { font-size: 12px; font-variant-numeric: tabular-nums; }
 .preview-controls button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; line-height: 1; background: transparent; }
