@@ -8,9 +8,11 @@ import re
 import secrets
 import sqlite3
 import time
+import tempfile
 from functools import wraps
 from urllib.parse import urlparse
 
+import av
 from flask import Flask, abort, g, jsonify, request, send_from_directory
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
@@ -28,6 +30,7 @@ Image.MAX_IMAGE_PIXELS = 24_000_000
 register_heif_opener(thumbnails=False)
 app = Flask(__name__, static_folder=None)
 app.config['MAX_CONTENT_LENGTH'] = 13 * 1024 * 1024
+VIDEO_LIMIT = 64 * 1024 * 1024
 
 
 class Database(sqlite3.Connection):
@@ -75,6 +78,8 @@ def fail(message, status=400, **details):
 @app.errorhandler(HTTPException)
 def http_error(error):
     messages = {401: 'Войдите в админку заново.', 413: 'Файл слишком большой. Максимум 12 МБ.', 429: 'Слишком много попыток. Попробуйте через 15 минут.'}
+    if request.endpoint == 'upload_video' and error.code == 413:
+        messages[413] = 'Видео больше 64 МБ.'
     return jsonify(error=messages.get(error.code, error.description), **getattr(error, 'details', {})), error.code
 
 
@@ -295,6 +300,14 @@ def validate_content(data):
     if not isinstance(sections, dict):
         fail('Разделы сайта не найдены.')
     clean = {'sections': {}, 'products': [], 'faq': [], 'steps': [], 'stories': []}
+    extras = data.get('extraStories', [])
+    if not isinstance(extras, list):
+        fail('Проверьте дополнительные слайды первого экрана.')
+    clean['extraStories'] = []
+    for slide in extras:
+        if not isinstance(slide, dict):
+            fail('Проверьте слайд первого экрана.')
+        clean['extraStories'].append(dict(image=image_url(slide.get('image')), name=string(slide.get('name'), 'Название слайда')))
     for f in FIELDS:
         value = sections.get(f['id'])
         if f['type'] == 'image':
@@ -364,8 +377,17 @@ def validate_content(data):
                 fail('Проверьте видимость записи.')
             try:
                 row = dict(id=key, title=string(item.get('title'), 'Заголовок', 150), text=string(item.get('text', ''), 'Текст', 10000, False), images=image_list(item.get('images', [])), source=url(item.get('source', ''), 'Публикация', True), visible=item['visible'])
-                if item['visible'] and not row['images'] and not row['text']:
-                    fail('Добавьте фотографию или текст перед публикацией.')
+                if collection == 'reviews':
+                    videos = item.get('videos', [])
+                    if not isinstance(videos, list) or len(videos) > 20:
+                        fail('В отзыве может быть до 20 видео.')
+                    for video in videos:
+                        if not isinstance(video, str) or not re.fullmatch(r'/uploads/[a-f0-9]{32}\.(mp4|webm)', video) or not (DATA / video[1:]).is_file():
+                            fail('Загрузите видео для отзыва.')
+                    if videos:
+                        row['videos'] = list(dict.fromkeys(videos))
+                if item['visible'] and not row['images'] and not row['text'] and not row.get('videos'):
+                    fail('Добавьте материал или текст перед публикацией.')
                 if collection == 'events':
                     date = string(item.get('date', ''), 'Дата', 10, False)
                     if date:
@@ -407,8 +429,13 @@ def save_content():
         document = data.get('content')
         # An older open admin tab must not silently erase the added galleries.
         if isinstance(document, dict):
-            for key in ('reviews', 'events', 'extraLooks'):
+            for key in ('reviews', 'events', 'extraLooks', 'extraStories'):
                 document.setdefault(key, current['content'].get(key, []))
+            old_reviews = {r['id']: r for r in current['content'].get('reviews', [])}
+            if isinstance(document['reviews'], list):
+                for review in document['reviews']:
+                    if isinstance(review, dict) and isinstance(review.get('id'), str):
+                        review.setdefault('videos', old_reviews.get(review['id'], {}).get('videos', []))
             previous = {p['id']: p for p in current['content']['products']}
             for product in document.get('products', []) if isinstance(document.get('products'), list) else []:
                 if isinstance(product, dict) and 'images' not in product:
@@ -474,9 +501,56 @@ def upload():
     return jsonify(url='/uploads/' + name), 201
 
 
+@app.post('/api/admin/upload-video')
+@private
+def upload_video():
+    request.max_content_length = VIDEO_LIMIT + 1024 * 1024
+    file = request.files.get('file')
+    if not file:
+        fail('Выберите видео в формате MP4 или WebM.')
+    file.stream.seek(0, 2)
+    if file.stream.tell() > VIDEO_LIMIT:
+        abort(413)
+    file.stream.seek(0)
+    header = file.stream.read(12)
+    file.stream.seek(0)
+    if header[4:8] == b'ftyp':
+        container_format, extension, codecs = 'mov', 'mp4', ('h264',)
+        audio_codecs = ('aac', 'mp3')
+    elif header.startswith(bytes.fromhex('1a45dfa3')):
+        container_format, extension, codecs = 'matroska', 'webm', ('vp8', 'vp9', 'av1')
+        audio_codecs = ('opus', 'vorbis')
+    else:
+        fail('Выберите MP4 с видео H.264 или WebM.')
+    try:
+        with av.open(file.stream, format=container_format, options={'protocol_whitelist': 'file', 'enable_drefs': '0'}) as clip:
+            streams = clip.streams.video
+            if len(streams) != 1 or streams[0].codec_context.name not in codecs:
+                fail('Сохраните видео как MP4 (H.264) или WebM.')
+            if any(track.codec_context.name not in audio_codecs for track in clip.streams.audio):
+                fail('Сохраните MP4 со звуком AAC или WebM со звуком Opus.')
+            if streams[0].width * streams[0].height > 4096 * 2160:
+                fail('Для публикации уменьшите разрешение видео до 4K.')
+            if next(clip.decode(streams[0]), None) is None:
+                fail('В файле нет видеокадров.')
+    except (av.error.FFmpegError, OSError, ValueError):
+        fail('Не удалось прочитать видео. Проверьте файл и повторите загрузку.')
+    file.stream.seek(0)
+    name = secrets.token_hex(16) + '.' + extension
+    directory = DATA / 'uploads'
+    with tempfile.NamedTemporaryFile(dir=directory, suffix='.part', delete=False) as staging:
+        pending = Path(staging.name)
+    try:
+        file.save(pending)
+        pending.replace(directory / name)
+    finally:
+        pending.unlink(missing_ok=True)
+    return jsonify(url='/uploads/' + name), 201
+
+
 @app.get('/uploads/<name>')
 def uploaded(name):
-    if not re.fullmatch(r'[a-f0-9]{32}\.webp', name):
+    if not re.fullmatch(r'[a-f0-9]{32}\.(webp|mp4|webm)', name):
         abort(404)
     return send_from_directory(DATA / 'uploads', name, max_age=31536000)
 
