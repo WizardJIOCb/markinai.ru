@@ -95,6 +95,35 @@ class CMSTest(unittest.TestCase):
         self.assertEqual(self.save(doc, 3).status_code, 200)
         self.assertEqual(self.client.get('/api/content').json['content']['extraLooks'], [])
 
+    def test_review_video_and_extra_slide_round_trip(self):
+        import av
+        self.login()
+        stream = io.BytesIO()
+        with av.open(stream, mode='w', format='webm') as container:
+            track = container.add_stream('libvpx', rate=10)
+            track.width = track.height = 64
+            for packet in track.encode(av.VideoFrame(64, 64, 'yuv420p')) + track.encode():
+                container.mux(packet)
+        stream.seek(0)
+        response = self.client.post('/api/admin/upload-video', data={'file': (stream, 'review.webm')}, headers=self.csrf)
+        self.assertEqual(response.status_code, 201, response.json)
+        video = response.json['url']
+        with self.client.get(video, headers={'Range': 'bytes=0-31'}) as partial:
+            self.assertEqual(partial.status_code, 206)
+            self.assertEqual(partial.mimetype, 'video/webm')
+        doc = copy.deepcopy(self.seed)
+        review = doc['reviews'][0]
+        review.update(videos=[video], images=[], text='', visible=True)
+        doc['extraStories'] = [{'image': '/assets/rose.webp', 'name': 'Роза'}]
+        self.assertEqual(self.save(doc).status_code, 200)
+        del doc['extraStories'], review['videos']
+        self.assertEqual(self.save(doc, 2).status_code, 200)
+        published = self.client.get('/api/content').json['content']
+        self.assertEqual(published['reviews'][0]['videos'], [video])
+        self.assertEqual(published['extraStories'][0]['name'], 'Роза')
+        invalid = self.client.post('/api/admin/upload-video', data={'file': (io.BytesIO(b'bad'), 'fake.mp4')}, headers=self.csrf)
+        self.assertEqual(invalid.status_code, 400)
+
     def test_concurrent_edit_does_not_overwrite(self):
         self.login()
         self.assertEqual(self.save(self.seed).status_code,200)
