@@ -344,7 +344,8 @@ def validate_content(data):
             fail('Повторяющийся или некорректный ID карточки.')
         ids.add(key)
         types = p.get('types')
-        if not isinstance(types, list) or not types or len(types) > 3 or any(t not in ('earrings', 'pendants', 'wedding') for t in types):
+        allowed_types = ('earrings', 'pendants', 'rings', 'wedding')
+        if not isinstance(types, list) or not types or len(types) > len(allowed_types) or any(t not in allowed_types for t in types):
             fail('Выберите хотя бы одну подборку для карточки.')
         if not isinstance(p.get('visible'), bool):
             fail('Проверьте видимость карточки.')
