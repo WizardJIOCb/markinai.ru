@@ -178,6 +178,7 @@ details p { padding: 0 var(--s24) var(--s24); color: var(--muted); font-size: 14
 .contact-copy>p:not(.eyebrow) { margin-top: var(--s24); color: var(--muted); }
 .contact-phone { display: inline-flex; align-items: center; gap: var(--s16); margin-top: var(--s40); font-size: 30px; line-height: 36px; letter-spacing: -.04em; }
 .contact-phone-note { display: block; margin-top: var(--s8); font-size: 12px; line-height: 16px; color: var(--muted); }
+.contact-max { margin-top: var(--s16); }
 .contact-flower { width: 128px; height: 128px; stroke-width: 6; color: #b6a8bd; margin-top: var(--s48); }
 .contact-form { padding: var(--s32); background: var(--paper); border-radius: 16px; }
 .form-heading { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.03em; }
