@@ -81,6 +81,26 @@ class CMSTest(unittest.TestCase):
         self.assertEqual(self.client.get('/api/admin/history/1').json['content'],self.seed)
         self.assertEqual(self.client.get('/api/content').json['content']['sections']['heroTitle'],'Новый заголовок\nВторая строка')
 
+    def test_collections_roundtrip_delete_and_legacy_save(self):
+        self.login()
+        doc = copy.deepcopy(self.seed)
+        doc['collections'] = copy.deepcopy(cms.DEFAULT_COLLECTIONS) + [{'id': 'new-collection', 'name': 'Броши'}]
+        doc['products'][0]['types'].append('new-collection')
+        response = self.save(doc)
+        self.assertEqual(response.status_code, 200, response.json)
+        legacy = copy.deepcopy(self.seed)
+        self.assertEqual(self.save(legacy, 2).status_code, 200)
+        saved = self.client.get('/api/admin/content').json['content']
+        self.assertIn('new-collection', saved['products'][0]['types'])
+        self.assertEqual(saved['collections'][-1]['name'], 'Броши')
+        saved['collections'] = []
+        for product in saved['products']:
+            product['types'] = []
+        self.assertEqual(self.save(saved, 3).status_code, 200)
+        self.assertEqual(self.client.get('/api/content').json['content']['collections'], [])
+        saved['collections'] = [{'id':'a', 'name':'Броши'}, {'id':'b', 'name':'броши'}]
+        self.assertEqual(self.save(saved, 4).status_code, 400)
+
     def test_extra_looks_survive_legacy_saves_and_can_be_removed(self):
         self.login()
         doc = copy.deepcopy(self.seed)
@@ -134,7 +154,7 @@ class CMSTest(unittest.TestCase):
     def test_validation_blocks_active_links_paths_and_invalid_schema(self):
         self.login()
         variants = []
-        for key, value in [('source','javascript:alert(1)'),('image','/uploads/../../server/app.py'),('types',[]),('visible','true')]:
+        for key, value in [('source','javascript:alert(1)'),('image','/uploads/../../server/app.py'),('types','invalid'),('visible','true')]:
             doc = copy.deepcopy(self.seed); doc['products'][0][key] = value; variants.append(doc)
         doc = copy.deepcopy(self.seed); doc['products'].append(doc['products'][0]); variants.append(doc)
         doc = copy.deepcopy(self.seed); doc['sections']['telegram']='http://example.test'; variants.append(doc)

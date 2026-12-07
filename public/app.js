@@ -59,6 +59,13 @@ stories.forEach((story, index) => {
 });
 $('.slide-counter span:last-child').textContent = '/ ' + String(stories.length).padStart(2, '0');
 $('[data-filter="all"] span').textContent = works.length;
+const defaultCollections = [['earrings','Серьги'],['pendants','Подвески'],['rings','Кольца'],['wedding','Для невесты']].map(([id, name]) => ({id, name}));
+const filters = $('.filters');
+filters.querySelectorAll('[data-filter]:not([data-filter="all"])').forEach(button => button.remove());
+for (const collection of pageContent.collections ?? defaultCollections) {
+  const button = document.createElement('button'); button.type = 'button'; button.dataset.filter = collection.id;
+  button.textContent = collection.name; button.setAttribute('aria-pressed', 'false'); filters.append(button);
+}
 $('#selected-work').replaceChildren(new Option('Пока выбираю', 'Пока выбираю'), ...works.map(work => new Option(work.name, work.id)), new Option('Своя идея', 'Своя идея'));
 $('#empty-state').hidden = works.length > 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

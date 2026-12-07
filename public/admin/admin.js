@@ -7,7 +7,9 @@ const el = (tag, text, className) => {
 };
 let csrf, state, revision, dirty = false, saving = false, view = 'products', selectedId;
 let media = [], chooseImage, uploading = false;
+const defaultCollections = [['earrings','Серьги'],['pendants','Подвески'],['rings','Кольца'],['wedding','Для невесты']].map(([id, name]) => ({id, name}));
 function normalizeState() {
+  state.collections ??= structuredClone(defaultCollections);
   state.reviews ||= []; state.events ||= [];
   state.extraLooks ||= [];
   state.extraStories ||= [];
@@ -97,6 +99,7 @@ function renderNav() {
     nav.append(b);
   };
   add('products', 'Украшения');
+  add('collections', 'Подборки');
   add('media', 'Библиотека фото');
   add('reviews', 'Отзывы и фото покупательниц');
   add('events', 'СОБытия');
@@ -111,7 +114,7 @@ function renderNav() {
 
 function renderProducts() {
   heading('Украшения', `${state.products.length} карточек. Добавьте работу, выберите фото и заполните описание. Черновик можно сохранить скрытым и закончить позже.`, button('Добавить украшение', () => {
-    const product = {id: crypto.randomUUID(), name: 'Новое украшение', image: '/assets/bridal.webp', category: 'Серьги', detail: '', description: '', types: ['earrings'], source: '', visible: false};
+    const product = {id: crypto.randomUUID(), name: 'Новое украшение', image: '/assets/bridal.webp', category: 'Серьги', detail: '', description: '', types: state.collections.length ? [state.collections[0].id] : [], source: '', visible: false};
     state.products.unshift(product); selectedId = product.id; markDirty(); render();
   }, ''));
   if (!state.products.length) {
@@ -141,9 +144,10 @@ function renderProducts() {
   editor.append(el('p', 'Описание нужно для публикации. У скрытого черновика оно может быть пустым. Короткая подпись необязательна.', 'hint'));
   editor.append(field('Ссылка на публикацию, необязательно', product.source, v => product.source = v, 'url', 1000));
   const filters = el('fieldset', undefined, 'fieldset'); filters.append(el('legend', 'В каких подборках показывать'));
-  [['earrings','Серьги'],['pendants','Подвески'],['rings','Кольца'],['wedding','Для невесты']].forEach(([id, title]) => filters.append(check(title, product.types.includes(id), checked => {
+  state.collections.forEach(({id, name}) => filters.append(check(name, product.types.includes(id), checked => {
     product.types = checked ? [...new Set([...product.types, id])] : product.types.filter(t => t !== id);
   })));
+  if (!state.collections.length) filters.append(el('p', 'Добавьте подборку в разделе «Подборки».', 'hint'));
   editor.append(filters, check('Показывать на сайте', product.visible, v => {
     product.visible = v; list.querySelector('[aria-current=true] small').textContent = `${String(state.products.indexOf(product) + 1).padStart(2,'0')} · ${v ? 'На сайте' : 'Скрыто'}`;
   }));
@@ -159,6 +163,29 @@ function renderProducts() {
     state.products = state.products.filter(p => p !== product); selectedId = undefined; markDirty(); render();
   }), 'danger'));
   editor.append(actions); layout.append(list, editor); $('#editor').append(layout);
+}
+
+function renderCollections() {
+  heading('Подборки', 'Добавляйте подборки и меняйте их названия. Они появятся в фильтрах на сайте и в карточках украшений.', button('Добавить подборку', () => {
+    state.collections.push({id: crypto.randomUUID(), name: 'Новая подборка'}); markDirty(); render();
+  }, ''));
+  if (!state.collections.length) $('#editor').append(el('p', 'Подборок пока нет. Добавьте первую.', 'empty'));
+  state.collections.forEach((collection, i) => {
+    const panel = el('div', undefined, 'panel');
+    panel.append(field('Название подборки', collection.name, value => collection.name = value, 'text', 80));
+    const actions = el('div', undefined, 'actions');
+    for (const [direction, title] of [[-1, 'Выше ↑'], [1, 'Ниже ↓']]) {
+      const move = button(title, () => { [state.collections[i], state.collections[i + direction]] = [state.collections[i + direction], state.collections[i]]; markDirty(); render(); });
+      move.disabled = i + direction < 0 || i + direction >= state.collections.length; actions.append(move);
+    }
+    actions.append(button('Удалить', () => {
+      const count = state.products.filter(p => p.types.includes(collection.id)).length;
+      confirmAction('Удалить подборку?', `«${collection.name}» исчезнет из фильтров и будет убрана из ${count} карточек. Сами украшения останутся. Изменение вступит в силу после сохранения.`, () => {
+        state.collections.splice(i, 1); state.products.forEach(p => p.types = p.types.filter(id => id !== collection.id)); markDirty(); render();
+      });
+    }, 'danger'));
+    panel.append(actions); $('#editor').append(panel);
+  });
 }
 
 function renderSection() {
@@ -368,6 +395,7 @@ function renderAccount() {
 function render() {
   $('#editor').replaceChildren();
   if (view === 'products') renderProducts();
+  else if (view === 'collections') renderCollections();
   else if (view === 'media') renderLibrary();
   else if (view === 'reviews' || view === 'events') renderEntries(view);
   else if (view === 'stories') {

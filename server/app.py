@@ -293,6 +293,9 @@ def image_list(value, cover=None):
     return result
 
 
+DEFAULT_COLLECTIONS = [dict(id=i, name=n) for i, n in [('earrings', 'Серьги'), ('pendants', 'Подвески'), ('rings', 'Кольца'), ('wedding', 'Для невесты')]]
+
+
 def validate_content(data):
     if not isinstance(data, dict):
         fail('Содержимое сайта не найдено.')
@@ -332,6 +335,22 @@ def validate_content(data):
             'image': image_url(look.get('image')),
             'caption': string(look.get('caption', ''), 'Подпись образа', 250, False),
         })
+    collections = data.get('collections', DEFAULT_COLLECTIONS)
+    if not isinstance(collections, list) or len(collections) > 50:
+        fail('Можно добавить до 50 подборок.')
+    clean['collections'] = []
+    collection_ids = set()
+    collection_names = set()
+    for item in collections:
+        if not isinstance(item, dict):
+            fail('Проверьте подборки.')
+        key = string(item.get('id'), 'ID подборки', 80)
+        name = string(item.get('name'), 'Название подборки', 80)
+        if not re.fullmatch(r'[a-z0-9-]+', key) or key == 'all' or key in collection_ids or name.casefold() in collection_names:
+            fail('Названия подборок должны быть уникальными.')
+        collection_ids.add(key)
+        collection_names.add(name.casefold())
+        clean['collections'].append(dict(id=key, name=name))
     products = data.get('products')
     if not isinstance(products, list) or len(products) > 300:
         fail('В галерее может быть до 300 карточек.')
@@ -344,9 +363,8 @@ def validate_content(data):
             fail('Повторяющийся или некорректный ID карточки.')
         ids.add(key)
         types = p.get('types')
-        allowed_types = ('earrings', 'pendants', 'rings', 'wedding')
-        if not isinstance(types, list) or not types or len(types) > len(allowed_types) or any(t not in allowed_types for t in types):
-            fail('Выберите хотя бы одну подборку для карточки.')
+        if not isinstance(types, list) or len(types) > len(collection_ids) or any(not isinstance(t, str) or t not in collection_ids for t in types):
+            fail('Проверьте подборки карточки.')
         if not isinstance(p.get('visible'), bool):
             fail('Проверьте видимость карточки.')
         row = dict(id=key, types=list(dict.fromkeys(types)), visible=p['visible'])
@@ -438,7 +456,14 @@ def save_content():
                     if isinstance(review, dict) and isinstance(review.get('id'), str):
                         review.setdefault('videos', old_reviews.get(review['id'], {}).get('videos', []))
             previous = {p['id']: p for p in current['content']['products']}
+            legacy_collections = 'collections' not in document
+            if legacy_collections:
+                document['collections'] = current['content'].get('collections', DEFAULT_COLLECTIONS)
+            valid_ids = {c['id'] for c in document['collections']} if isinstance(document['collections'], list) and all(isinstance(c, dict) and 'id' in c for c in document['collections']) else set()
             for product in document.get('products', []) if isinstance(document.get('products'), list) else []:
+                if legacy_collections and isinstance(product, dict) and isinstance(product.get('types'), list):
+                    old_types = previous.get(product.get('id'), {}).get('types', [])
+                    product['types'] = list(dict.fromkeys([t for t in product['types'] if t in valid_ids] + [t for t in old_types if t in valid_ids and t not in {'earrings', 'pendants', 'rings', 'wedding'}]))
                 if isinstance(product, dict) and 'images' not in product:
                     product['images'] = previous.get(product.get('id'), {}).get('images', [])
         content = validate_content(document)
