@@ -396,8 +396,14 @@ dialog.is-closing::backdrop { opacity: 0; }
 .hero-socials img, .footer-socials img { width: 20px; height: 20px; object-fit: contain; flex: 0 0 auto; }
 @media (max-width: 600px) { .hero-socials { gap: var(--s4) var(--s16); margin-bottom: var(--s24); } }
 
-.works-pagination { display: flex; justify-content: center; align-items: center; gap: var(--s16); margin-top: var(--s32); }
-.works-pagination button { min-height: 44px; padding: var(--s8) var(--s16); border: 1px solid var(--line); border-radius: 9999px; background: transparent; font-size: 14px; font-weight: 600; }
+ .works-carousel { position: relative; }
+.works-grid { touch-action: pan-y pinch-zoom; }
+.works-pagination { position: absolute; inset: 0; pointer-events: none; }
+.works-pagination button { position: absolute; top: 50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 30px; line-height: 1; box-shadow: 0 4px 16px #342f3220; pointer-events: auto; translate: 0 -50%; }
 .works-pagination button:hover:not(:disabled) { background: var(--wash); }
 .works-pagination button:disabled { opacity: .4; }
-.works-pagination #works-page-status { color: var(--muted); font-size: 14px; line-height: 20px; text-align: center; }
+#works-previous { left: -22px; }
+#works-next { right: -22px; }
+.works-page-line { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--s8) var(--s16); margin-top: var(--s24); color: var(--muted); font-size: 14px; line-height: 20px; text-align: center; }
+.works-swipe-hint { display: none; }
+@media (pointer: coarse) { .works-swipe-hint { display: inline; } }

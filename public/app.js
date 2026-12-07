@@ -145,7 +145,7 @@ function addPreviewControls(photo, images, title, renderSlide) {
   }
   controls.append(control('Назад', '‹', -1), status, control('Вперёд', '›', 1));
   frame.append(controls);
-  enablePhotoSwipe(photo, move);
+  if (!photo.closest('.work-card')) enablePhotoSwipe(photo, move);
   frame.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -330,6 +330,7 @@ function showWorkPage(scroll = false) {
   });
   $('#empty-state').hidden = filtered.length > 0;
   $('.works-pagination').hidden = pageCount <= 1;
+  $('.works-page-line').hidden = pageCount <= 1;
   $('#works-previous').disabled = currentWorkPage === 0;
   $('#works-next').disabled = currentWorkPage >= pageCount - 1;
   $('#works-page-status').textContent = `Страница ${currentWorkPage + 1} из ${pageCount}`;
@@ -345,8 +346,32 @@ $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
   });
   showWorkPage();
 }));
-$('#works-previous').addEventListener('click', () => { currentWorkPage--; showWorkPage(true); });
-$('#works-next').addEventListener('click', () => { currentWorkPage++; showWorkPage(true); });
+function changeWorkPage(step) {
+  const button = $(step < 0 ? '#works-previous' : '#works-next');
+  if (button.disabled || $('.works-pagination').hidden) return;
+  currentWorkPage += step; showWorkPage();
+}
+$('#works-previous').addEventListener('click', () => changeWorkPage(-1));
+$('#works-next').addEventListener('click', () => changeWorkPage(1));
+let workSwipeStart = null;
+grid.addEventListener('touchstart', event => {
+  workSwipeStart = event.touches.length === 1 && !event.target.closest('.preview-controls') ? {x:event.touches[0].clientX, y:event.touches[0].clientY} : null;
+}, {passive:true});
+grid.addEventListener('touchmove', event => {
+  if (!workSwipeStart || event.touches.length !== 1) return;
+  const dx = event.touches[0].clientX - workSwipeStart.x, dy = event.touches[0].clientY - workSwipeStart.y;
+  if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5 && event.cancelable) event.preventDefault();
+}, {passive:false});
+grid.addEventListener('touchcancel', () => { workSwipeStart = null; });
+grid.addEventListener('touchend', event => {
+  if (!workSwipeStart || event.touches.length || !event.changedTouches.length) { workSwipeStart = null; return; }
+  const dx = event.changedTouches[0].clientX - workSwipeStart.x, dy = event.changedTouches[0].clientY - workSwipeStart.y;
+  workSwipeStart = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (event.cancelable) event.preventDefault();
+    changeWorkPage(dx < 0 ? 1 : -1);
+  }
+}, {passive:false});
 mobileWorks.addEventListener('change', () => { currentWorkPage = 0; showWorkPage(); });
 showWorkPage();
 
