@@ -437,4 +437,4 @@ dialog.is-closing::backdrop { opacity: 0; }
 }
 
 .mobile-catalog-title { display: none; }
-@media (max-width: 600px) { .mobile-catalog-title { display: block; margin-bottom: var(--s24); font-size: 30px; line-height: 36px; } }
+@media (max-width: 600px) { .mobile-catalog-title { display: block; margin-bottom: var(--s24); font-size: 30px; line-height: 36px; text-align: center; } }
