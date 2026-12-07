@@ -435,3 +435,6 @@ dialog.is-closing::backdrop { opacity: 0; }
   .hero-copy > .hero-socials { display: none; }
   .hero-stage > .mobile-socials { display: flex; justify-content: center; margin: var(--s16) 0 0; }
 }
+
+.mobile-catalog-title { display: none; }
+@media (max-width: 600px) { .mobile-catalog-title { display: block; margin-bottom: var(--s24); font-size: 30px; line-height: 36px; } }
