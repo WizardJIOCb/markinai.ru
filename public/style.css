@@ -457,3 +457,26 @@ dialog.is-closing::backdrop { opacity: 0; }
 }
 
 .menu-toggle[aria-expanded=true] span:nth-child(2) { opacity: 0; }
+
+/* Mobile navigation */
+.mobile-menu { padding: 0; overflow-y: auto; background: var(--paper); }
+.menu-content { display: flex; flex-direction: column; min-height: 100%; max-width: 640px; margin: auto; padding: var(--s16) var(--s24) var(--s32); }
+.menu-top { min-height: 48px; }
+.menu-top .wordmark { font-size: 24px; }
+.menu-top .brand-icon { width: 28px; height: 28px; }
+.menu-close { background: white; border: 1px solid var(--line); }
+.menu-close .icon { width: 20px; height: 20px; }
+.menu-intro { margin-top: var(--s48); }
+.menu-intro .eyebrow { color: var(--accent); }
+.menu-intro > p:last-child { margin-top: var(--s8); color: var(--muted); font-size: 14px; line-height: 20px; }
+.mobile-menu nav { gap: 0; padding-block: var(--s24) var(--s32); }
+.mobile-menu nav a { min-height: 56px; padding: var(--s12) 0; border-bottom: 1px solid var(--line); font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
+.mobile-menu nav a > span { color: var(--accent); font-size: 20px; line-height: 28px; }
+.menu-contacts { margin-top: auto; padding: var(--s24); background: var(--wash); border-radius: 16px; }
+.menu-contacts p { font-size: 14px; line-height: 20px; font-weight: 600; }
+.menu-contacts > div { display: flex; gap: var(--s12); margin-top: var(--s16); }
+.menu-contacts a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: var(--s8) var(--s16); border-radius: 8px; font-size: 14px; font-weight: 600; }
+.menu-call { color: white; background: var(--accent); }
+.menu-telegram { background: white; }
+.menu-contacts a:hover { opacity: .8; }
+@media (max-height: 700px) { .menu-intro { margin-top: var(--s24); } .mobile-menu nav { padding-block: var(--s16) var(--s24); } .mobile-menu nav a { min-height: 48px; padding-block: var(--s8); } }
