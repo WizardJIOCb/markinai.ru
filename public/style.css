@@ -61,8 +61,8 @@ button:active, a:active { transform: translateY(1px) scale(.98); }
 .nav-bar .button { border-radius: 9999px; }
 .menu-toggle { display: none; position: relative; }
 .menu-toggle span { position: absolute; left: 8px; right: 8px; height: 2px; background: currentColor; transition: transform 500ms var(--curve); }
-.menu-toggle span:first-child { transform: translateY(-4px); }
-.menu-toggle span:last-child { transform: translateY(4px); }
+.menu-toggle span:first-child { transform: translateY(-6px); }
+.menu-toggle span:last-child { transform: translateY(6px); }
 .menu-toggle[aria-expanded=true] span:first-child { transform: rotate(45deg); }
 .menu-toggle[aria-expanded=true] span:last-child { transform: rotate(-45deg); }
 .hero { padding-top: var(--s96); margin-top: var(--s64); padding-bottom: var(--s64); display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--s48); align-items: center; }
