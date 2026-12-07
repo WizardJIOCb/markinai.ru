@@ -358,28 +358,53 @@ $('#works-previous').addEventListener('click', () => changeWorkPage(-1));
 $('#works-next').addEventListener('click', () => changeWorkPage(1));
 $('[data-works-page=previous]').addEventListener('click', () => { changeWorkPage(-1); grid.scrollIntoView({behavior:scrollBehavior(), block:'start'}); });
 $('[data-works-page=next]').addEventListener('click', () => { changeWorkPage(1); grid.scrollIntoView({behavior:scrollBehavior(), block:'start'}); });
-function enablePageSwipe(target, change) {
-  let start = null;
+function enablePageSwipe(target, change, canMove) {
+  let start = null, dragging = false, offset = 0, moving = false;
+  const easing = 'cubic-bezier(.22, 1, .36, 1)';
+  const reset = () => { target.style.transform = ''; target.style.willChange = ''; };
+  function settle(from) {
+    reset();
+    if (!reduceMotion.matches && from) target.animate([{transform:`translateX(${from}px)`}, {transform:'translateX(0)'}], {duration:250,easing});
+  }
   target.addEventListener('touchstart', event => {
-    start = event.touches.length === 1 && !event.target.closest('.preview-controls') ? {x:event.touches[0].clientX, y:event.touches[0].clientY} : null;
+    if (moving || event.touches.length !== 1 || event.target.closest('.preview-controls')) { start = null; return; }
+    target.getAnimations().forEach(animation => animation.cancel());
+    start = {x:event.touches[0].clientX, y:event.touches[0].clientY}; dragging = false; offset = 0;
   }, {passive:true});
   target.addEventListener('touchmove', event => {
     if (!start || event.touches.length !== 1) return;
     const dx = event.touches[0].clientX - start.x, dy = event.touches[0].clientY - start.y;
-    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5 && event.cancelable) event.preventDefault();
+    if (!dragging && Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { start = null; return; }
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5) dragging = true;
+    if (!dragging) return;
+    if (event.cancelable) event.preventDefault();
+    if (reduceMotion.matches) return;
+    const direction = dx < 0 ? 1 : -1;
+    offset = Math.max(-target.clientWidth, Math.min(target.clientWidth, dx * (canMove(direction) ? 1 : .2)));
+    target.style.willChange = 'transform'; target.style.transform = `translateX(${offset}px)`;
   }, {passive:false});
-  target.addEventListener('touchcancel', () => { start = null; });
-  target.addEventListener('touchend', event => {
-    if (!start || event.touches.length || !event.changedTouches.length) { start = null; return; }
+  target.addEventListener('touchcancel', () => { start = null; dragging = false; settle(offset); offset = 0; });
+  target.addEventListener('touchend', async event => {
+    if (!start || event.touches.length || !event.changedTouches.length) { start = null; settle(offset); offset = 0; return; }
     const dx = event.changedTouches[0].clientX - start.x, dy = event.changedTouches[0].clientY - start.y;
     start = null;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (event.cancelable) event.preventDefault();
-      change(dx < 0 ? 1 : -1);
-    }
+    const step = dx < 0 ? 1 : -1;
+    if (!dragging || Math.abs(dx) <= 45 || Math.abs(dx) <= Math.abs(dy) * 1.5) { settle(offset); offset = 0; return; }
+    if (event.cancelable) event.preventDefault();
+    if (!canMove(step)) { settle(offset); offset = 0; return; }
+    if (reduceMotion.matches) { reset(); change(step); return; }
+    moving = true;
+    const width = target.clientWidth, from = offset;
+    reset();
+    const outgoing = target.animate([{transform:`translateX(${from}px)`}, {transform:`translateX(${-step * width}px)`}], {duration:180,easing,fill:'forwards'});
+    try { await outgoing.finished; } catch { moving = false; return; }
+    change(step); outgoing.cancel();
+    const incoming = target.animate([{transform:`translateX(${step * width}px)`}, {transform:'translateX(0)'}], {duration:260,easing});
+    try { await incoming.finished; } catch { /* An interrupted transition is safe to end. */ }
+    moving = false; offset = 0;
   }, {passive:false});
 }
-enablePageSwipe(grid, changeWorkPage);
+enablePageSwipe(grid, changeWorkPage, step => !$(step < 0 ? '#works-previous' : '#works-next').disabled && !$('#works .works-pagination').hidden);
 function paginateJournal(key) {
   const section = $('#' + key), target = $('#' + key + '-grid');
   const cards = [...target.querySelectorAll('.journal-card')];
@@ -401,7 +426,7 @@ function paginateJournal(key) {
   for (const [buttons, step] of [[previous,-1],[next,1]]) buttons.forEach(button => button.addEventListener('click', () => {
     change(step); if (button.closest('.pager-bottom')) target.scrollIntoView({behavior:scrollBehavior(),block:'start'});
   }));
-  enablePageSwipe(target, change);
+  enablePageSwipe(target, change, step => page + step >= 0 && page + step < pages);
   for (const breakpoint of [narrow, medium]) breakpoint.addEventListener('change', () => { page = 0; show(); });
   show();
 }

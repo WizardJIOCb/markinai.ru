@@ -418,3 +418,6 @@ dialog.is-closing::backdrop { opacity: 0; }
   .hero h1, .hero-description { margin-inline: auto; }
   .hero .proof-link { margin-inline: auto; text-align: left; }
 }
+
+.carousel-viewport { overflow: hidden; overflow: clip; }
+@media (max-width: 600px) { .looks-grid { -webkit-overflow-scrolling: touch; } }
