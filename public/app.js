@@ -24,6 +24,10 @@ fields.forEach(field => $$(field.selector).forEach(element => {
     element.style.whiteSpace = 'pre-line';
   }
 }));
+let whatsappPhone = pageContent.sections.phone.replace(/\D/g, '');
+if (whatsappPhone.length === 10) whatsappPhone = '7' + whatsappPhone;
+else if (whatsappPhone.length === 11 && whatsappPhone.startsWith('8')) whatsappPhone = '7' + whatsappPhone.slice(1);
+$$('.whatsapp-link').forEach(link => link.href = `https://wa.me/${whatsappPhone}`);
 $('.question-list').replaceChildren(...pageContent.faq.map(item => {
   const details = document.createElement('details');
   const summary = document.createElement('summary');
