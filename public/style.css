@@ -455,3 +455,5 @@ dialog.is-closing::backdrop { opacity: 0; }
   .hero { gap: 0; margin-top: 0; padding-top: var(--s64); }
   .hero-stage { padding-top: var(--s16); }
 }
+
+.menu-toggle[aria-expanded=true] span:nth-child(2) { opacity: 0; }
