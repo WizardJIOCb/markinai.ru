@@ -29,7 +29,7 @@
   {"id":"phoneLabel","group":"Контакты","label":"Телефон для показа","selector":".contact-phone, .phone-number","type":"text"},
   {"id":"phone","group":"Контакты","label":"Номер для звонка, например +79219077253","selector":".contact-phone, .phone-link","type":"phone","attribute":"href"},
   {"id":"phoneNote","group":"Контакты","label":"Подпись к телефону","selector":".contact-phone-note","type":"text"},
-  {"id":"telegram","group":"Контакты","label":"Telegram","selector":".proof-link, .collection-footer .text-link, .maker-copy .text-link, .footer-socials .social-telegram, .hero-socials .social-telegram","type":"url","attribute":"href"},
+  {"id":"telegram","group":"Контакты","label":"Telegram","selector":".proof-link, .collection-footer .text-link, .maker-copy .text-link, .footer-socials .social-telegram, .hero-socials .social-telegram, .mobile-quick-telegram","type":"url","attribute":"href"},
   {"id":"vk","group":"Контакты","label":"Страница ВКонтакте","selector":".footer-socials .social-vk, .hero-socials .social-vk","type":"url","attribute":"href"},
   {"id":"vkChat","group":"Контакты","label":"Личный диалог ВКонтакте","selector":".message-actions a","type":"url","attribute":"href"},
   {"id":"instagram","group":"Контакты","label":"Instagram","selector":".footer-socials .social-instagram, .hero-socials .social-instagram","type":"url","attribute":"href"},
