@@ -46,7 +46,7 @@ stories.forEach((story, index) => {
     image = document.createElement('img');
     image.className = 'hero-photo';
     image.dataset.slideImage = index;
-    $('.portrait-frame').append(image);
+    $('.hero-track').append(image);
     dot = document.createElement('button');
     dot.type = 'button';
     dot.dataset.slide = index;
@@ -438,7 +438,7 @@ let currentStory = 0;
 let storyTimer;
 let stageVisible = false;
 let manuallyPaused = false;
-let hovered = false;
+let hovered = false, storySwiping = false;
 const stage = $('.hero-stage');
 const pauseButton = $('#pause-slides');
 function syncStories() {
@@ -450,7 +450,7 @@ function syncStories() {
     : paused ? 'Продолжить смену фото' : 'Приостановить смену фото');
   pauseButton.querySelector('use').setAttribute('href', paused ? '#i-play' : '#i-pause');
   pauseButton.disabled = reduceMotion.matches;
-  if (!paused && stageVisible && !hovered && !document.hidden) {
+  if (!paused && stageVisible && !hovered && !storySwiping && !document.hidden) {
     storyTimer = setTimeout(() => {
       showStory((currentStory + 1) % stories.length);
       syncStories();
@@ -487,6 +487,17 @@ stage.addEventListener('focusin', () => { hovered = true; syncStories(); });
 stage.addEventListener('focusout', event => {
   if (!stage.contains(event.relatedTarget)) { hovered = false; syncStories(); }
 });
+const heroTrack = $('.hero-track');
+heroTrack.addEventListener('touchstart', () => { storySwiping = true; syncStories(); }, {passive:true});
+for (const name of ['touchend', 'touchcancel']) heroTrack.addEventListener(name, () => { storySwiping = false; syncStories(); }, {passive:true});
+enablePageSwipe(heroTrack, step => {
+  const photos = $$('[data-slide-image]');
+  photos.forEach(photo => photo.style.transition = 'none');
+  showStory((currentStory + step + stories.length) % stories.length);
+  void heroTrack.offsetHeight;
+  photos.forEach(photo => photo.style.transition = '');
+  syncStories();
+}, () => stories.length > 1);
 document.addEventListener('visibilitychange', syncStories);
 reduceMotion.addEventListener('change', syncStories);
 showStory(0);

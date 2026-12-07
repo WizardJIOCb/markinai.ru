@@ -421,3 +421,5 @@ dialog.is-closing::backdrop { opacity: 0; }
 
 .carousel-viewport { overflow: hidden; overflow: clip; }
 @media (max-width: 600px) { .looks-grid { -webkit-overflow-scrolling: touch; } }
+
+.hero-track { position: relative; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
