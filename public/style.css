@@ -410,3 +410,11 @@ dialog.is-closing::backdrop { opacity: 0; }
 .pager-bottom button:disabled { opacity: .4; }
 .works-swipe-hint { display: none; text-align: center; color: var(--muted); font-size: 12px; line-height: 16px; margin-top: var(--s8); }
 @media (pointer: coarse) { .works-swipe-hint { display: inline; } }
+
+@media (max-width: 600px) {
+  .works > .section-heading, .works > .gallery-help { display: none; }
+  .hero-copy { text-align: center; }
+  .hero-socials, .hero .eyebrow { justify-content: center; }
+  .hero h1, .hero-description { margin-inline: auto; }
+  .hero .proof-link { margin-inline: auto; text-align: left; }
+}
