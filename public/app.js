@@ -145,7 +145,7 @@ function addPreviewControls(photo, images, title, renderSlide) {
   }
   controls.append(control('Назад', '‹', -1), status, control('Вперёд', '›', 1));
   frame.append(controls);
-  if (!photo.closest('.work-card')) enablePhotoSwipe(photo, move);
+  if (!photo.closest('.work-card, .journal-card')) enablePhotoSwipe(photo, move);
   frame.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -329,10 +329,13 @@ function showWorkPage(scroll = false) {
     if (!card.hidden) card.classList.add('is-visible');
   });
   $('#empty-state').hidden = filtered.length > 0;
-  $('.works-pagination').hidden = pageCount <= 1;
-  $('.works-page-line').hidden = pageCount <= 1;
+  $('#works .works-pagination').hidden = pageCount <= 1;
+  $('#works .works-page-line').hidden = pageCount <= 1;
+  $('#works .works-swipe-hint').hidden = pageCount <= 1;
   $('#works-previous').disabled = currentWorkPage === 0;
   $('#works-next').disabled = currentWorkPage >= pageCount - 1;
+  $('[data-works-page=previous]').disabled = currentWorkPage === 0;
+  $('[data-works-page=next]').disabled = currentWorkPage >= pageCount - 1;
   $('#works-page-status').textContent = `Страница ${currentWorkPage + 1} из ${pageCount}`;
   if (scroll) grid.scrollIntoView({behavior: scrollBehavior(), block: 'start'});
 }
@@ -348,30 +351,61 @@ $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
 }));
 function changeWorkPage(step) {
   const button = $(step < 0 ? '#works-previous' : '#works-next');
-  if (button.disabled || $('.works-pagination').hidden) return;
+  if (button.disabled || $('#works .works-pagination').hidden) return;
   currentWorkPage += step; showWorkPage();
 }
 $('#works-previous').addEventListener('click', () => changeWorkPage(-1));
 $('#works-next').addEventListener('click', () => changeWorkPage(1));
-let workSwipeStart = null;
-grid.addEventListener('touchstart', event => {
-  workSwipeStart = event.touches.length === 1 && !event.target.closest('.preview-controls') ? {x:event.touches[0].clientX, y:event.touches[0].clientY} : null;
-}, {passive:true});
-grid.addEventListener('touchmove', event => {
-  if (!workSwipeStart || event.touches.length !== 1) return;
-  const dx = event.touches[0].clientX - workSwipeStart.x, dy = event.touches[0].clientY - workSwipeStart.y;
-  if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5 && event.cancelable) event.preventDefault();
-}, {passive:false});
-grid.addEventListener('touchcancel', () => { workSwipeStart = null; });
-grid.addEventListener('touchend', event => {
-  if (!workSwipeStart || event.touches.length || !event.changedTouches.length) { workSwipeStart = null; return; }
-  const dx = event.changedTouches[0].clientX - workSwipeStart.x, dy = event.changedTouches[0].clientY - workSwipeStart.y;
-  workSwipeStart = null;
-  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    if (event.cancelable) event.preventDefault();
-    changeWorkPage(dx < 0 ? 1 : -1);
+$('[data-works-page=previous]').addEventListener('click', () => { changeWorkPage(-1); grid.scrollIntoView({behavior:scrollBehavior(), block:'start'}); });
+$('[data-works-page=next]').addEventListener('click', () => { changeWorkPage(1); grid.scrollIntoView({behavior:scrollBehavior(), block:'start'}); });
+function enablePageSwipe(target, change) {
+  let start = null;
+  target.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 && !event.target.closest('.preview-controls') ? {x:event.touches[0].clientX, y:event.touches[0].clientY} : null;
+  }, {passive:true});
+  target.addEventListener('touchmove', event => {
+    if (!start || event.touches.length !== 1) return;
+    const dx = event.touches[0].clientX - start.x, dy = event.touches[0].clientY - start.y;
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5 && event.cancelable) event.preventDefault();
+  }, {passive:false});
+  target.addEventListener('touchcancel', () => { start = null; });
+  target.addEventListener('touchend', event => {
+    if (!start || event.touches.length || !event.changedTouches.length) { start = null; return; }
+    const dx = event.changedTouches[0].clientX - start.x, dy = event.changedTouches[0].clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (event.cancelable) event.preventDefault();
+      change(dx < 0 ? 1 : -1);
+    }
+  }, {passive:false});
+}
+enablePageSwipe(grid, changeWorkPage);
+function paginateJournal(key) {
+  const section = $('#' + key), target = $('#' + key + '-grid');
+  const cards = [...target.querySelectorAll('.journal-card')];
+  const side = section.querySelector('.works-pagination'), bottom = section.querySelector('.pager-bottom');
+  const hint = section.querySelector('.works-swipe-hint');
+  const previous = section.querySelectorAll('.pager-previous'), next = section.querySelectorAll('.pager-next');
+  const narrow = matchMedia('(max-width: 600px)'), medium = matchMedia('(max-width: 1100px)');
+  let page = 0, pages = 0;
+  function show() {
+    const count = narrow.matches ? 1 : medium.matches ? 2 : 3;
+    pages = Math.ceil(cards.length / count); page = Math.min(page, Math.max(0, pages - 1));
+    cards.forEach((card, index) => { card.hidden = index < page * count || index >= (page + 1) * count; if (!card.hidden) card.classList.add('is-visible'); });
+    side.hidden = bottom.hidden = hint.hidden = pages <= 1;
+    previous.forEach(button => button.disabled = page === 0);
+    next.forEach(button => button.disabled = page >= pages - 1);
+    section.querySelector('.journal-page-status').textContent = `Страница ${page + 1} из ${pages}`;
   }
-}, {passive:false});
+  function change(step) { if (page + step < 0 || page + step >= pages) return; page += step; show(); }
+  for (const [buttons, step] of [[previous,-1],[next,1]]) buttons.forEach(button => button.addEventListener('click', () => {
+    change(step); if (button.closest('.pager-bottom')) target.scrollIntoView({behavior:scrollBehavior(),block:'start'});
+  }));
+  enablePageSwipe(target, change);
+  for (const breakpoint of [narrow, medium]) breakpoint.addEventListener('change', () => { page = 0; show(); });
+  show();
+}
+paginateJournal('reviews'); paginateJournal('events');
 mobileWorks.addEventListener('change', () => { currentWorkPage = 0; showWorkPage(); });
 showWorkPage();
 
