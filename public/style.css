@@ -395,3 +395,9 @@ dialog.is-closing::backdrop { opacity: 0; }
 .hero-socials a:hover { color: var(--accent); }
 .hero-socials img, .footer-socials img { width: 20px; height: 20px; object-fit: contain; flex: 0 0 auto; }
 @media (max-width: 600px) { .hero-socials { gap: var(--s4) var(--s16); margin-bottom: var(--s24); } }
+
+.works-pagination { display: flex; justify-content: center; align-items: center; gap: var(--s16); margin-top: var(--s32); }
+.works-pagination button { min-height: 44px; padding: var(--s8) var(--s16); border: 1px solid var(--line); border-radius: 9999px; background: transparent; font-size: 14px; font-weight: 600; }
+.works-pagination button:hover:not(:disabled) { background: var(--wash); }
+.works-pagination button:disabled { opacity: .4; }
+.works-pagination #works-page-status { color: var(--muted); font-size: 14px; line-height: 20px; text-align: center; }

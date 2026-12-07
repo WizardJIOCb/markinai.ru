@@ -314,25 +314,41 @@ const revealObserver = new IntersectionObserver(entries => {
 document.body.classList.add('motion-ready');
 $$('[data-reveal]').forEach(el => revealObserver.observe(el));
 
+const workCards = $$('.work-card');
+const mobileWorks = matchMedia('(max-width: 600px)');
+let currentWorkFilter = 'all';
+let currentWorkPage = 0;
+function showWorkPage(scroll = false) {
+  const filtered = workCards.filter(card => currentWorkFilter === 'all' || card.dataset.types.split(' ').includes(currentWorkFilter));
+  const pageSize = mobileWorks.matches ? 4 : 6;
+  const pageCount = Math.ceil(filtered.length / pageSize);
+  currentWorkPage = Math.min(currentWorkPage, Math.max(0, pageCount - 1));
+  const visible = new Set(filtered.slice(currentWorkPage * pageSize, (currentWorkPage + 1) * pageSize));
+  workCards.forEach(card => {
+    card.hidden = !visible.has(card);
+    if (!card.hidden) card.classList.add('is-visible');
+  });
+  $('#empty-state').hidden = filtered.length > 0;
+  $('.works-pagination').hidden = pageCount <= 1;
+  $('#works-previous').disabled = currentWorkPage === 0;
+  $('#works-next').disabled = currentWorkPage >= pageCount - 1;
+  $('#works-page-status').textContent = `Страница ${currentWorkPage + 1} из ${pageCount}`;
+  if (scroll) grid.scrollIntoView({behavior: scrollBehavior(), block: 'start'});
+}
 $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
-  const filter = button.dataset.filter;
+  currentWorkFilter = button.dataset.filter;
+  currentWorkPage = 0;
   $$('[data-filter]').forEach(other => {
     const selected = other === button;
     other.classList.toggle('is-current', selected);
     other.setAttribute('aria-pressed', String(selected));
   });
-  $$('.work-card').forEach(card => {
-    card.hidden = filter !== 'all' && !card.dataset.types.split(' ').includes(filter);
-    if (!card.hidden) {
-      card.classList.add('is-visible');
-      if (!reduceMotion.matches) card.animate([
-        { opacity: 0, transform: 'translateY(16px)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 500, easing: 'cubic-bezier(.22,1,.36,1)' });
-    }
-  });
-  $('#empty-state').hidden = $$('.work-card').some(card => !card.hidden);
+  showWorkPage();
 }));
+$('#works-previous').addEventListener('click', () => { currentWorkPage--; showWorkPage(true); });
+$('#works-next').addEventListener('click', () => { currentWorkPage++; showWorkPage(true); });
+mobileWorks.addEventListener('change', () => { currentWorkPage = 0; showWorkPage(); });
+showWorkPage();
 
 let currentStory = 0;
 let storyTimer;
