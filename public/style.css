@@ -387,3 +387,11 @@ dialog.is-closing::backdrop { opacity: 0; }
 @media(max-width:600px){.journal-grid{grid-template-columns:1fr}.journal-cover{height:400px}.journal-card-copy{padding:var(--s24)}.journal-dialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px)}.journal-copy{padding:var(--s24)}.dialog-gallery{padding:var(--s12)}.gallery-photo img{height:360px}.photo-dialog{width:calc(100% - 16px);height:calc(100dvh - 16px)}.mobile-menu nav a{font-size:24px;line-height:32px}}
 @media(max-width:1100px){.look-image{height:320px}.looks-grid figure:nth-child(2) .look-image{height:400px}}
 @media(max-width:600px){.looks-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;gap:var(--s16);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:var(--s16);scrollbar-width:thin;scrollbar-color:var(--accent) transparent}.looks-grid figure{scroll-snap-align:start}.looks-grid figure:nth-child(2){padding-top:0}.look-image,.looks-grid figure:nth-child(2) .look-image{height:360px}}
+
+/* Social links share the contact addresses managed in the CMS. */
+.hero-socials { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s8) var(--s16); margin-bottom: var(--s32); }
+.hero-socials a, .footer-socials a { display: inline-flex; align-items: center; gap: var(--s8); }
+.hero-socials a { min-height: 40px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
+.hero-socials a:hover { color: var(--accent); }
+.hero-socials img, .footer-socials img { width: 20px; height: 20px; object-fit: contain; flex: 0 0 auto; }
+@media (max-width: 600px) { .hero-socials { gap: var(--s4) var(--s16); margin-bottom: var(--s24); } }
