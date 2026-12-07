@@ -429,3 +429,9 @@ dialog.is-closing::backdrop { opacity: 0; }
   .hero-description { display: none; }
   .hero-copy > .eyebrow { margin-bottom: var(--s24); }
 }
+
+.mobile-socials { display: none; }
+@media (max-width: 600px) {
+  .hero-copy > .hero-socials { display: none; }
+  .hero-stage > .mobile-socials { display: flex; justify-content: center; margin: var(--s16) 0 0; }
+}
