@@ -334,9 +334,16 @@ function enableCategoryPhotoSwipe(button, image, items) {
   const images = [...new Set(items.map(item => item.image).filter(Boolean))];
   if (images.length < 2) return;
   let index = 0;
+  const hint = document.createElement('span');
+  hint.className = 'category-swipe-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  const updateHint = () => { hint.textContent = `↔ Листайте фото · ${index + 1} / ${images.length}`; };
+  updateHint();
+  image.after(hint);
   enablePhotoSwipe(button, step => {
     index = (index + step + images.length) % images.length;
     image.src = images[index];
+    updateHint();
   });
 }
 earringFilters.querySelectorAll('[data-filter]').forEach(button => {

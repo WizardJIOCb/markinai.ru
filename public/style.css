@@ -522,3 +522,9 @@ dialog.is-closing::backdrop { opacity: 0; }
   .earring-filters button img { display: none; }
   .earring-filters button strong { font-weight: inherit; }
 }
+
+.category-swipe-hint { display: none; }
+@media (max-width: 600px) {
+  .mobile-category-card .category-swipe-hint, .earring-filters button .category-swipe-hint { display: block; margin: 8px 0 0; color: var(--muted); font: 400 11px/16px var(--font); font-style: normal; }
+  .mobile-category-card:has(.category-swipe-hint) strong { margin-top: 12px; }
+}
