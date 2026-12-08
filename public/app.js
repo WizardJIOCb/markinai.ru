@@ -426,6 +426,9 @@ function showWorkPage(scroll = false) {
 }
 $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
   currentWorkFilter = button.dataset.filter;
+  const selectedName = currentWorkFilter === 'all' ? 'Все работы' : (pageContent.collections ?? defaultCollections).find(collection => collection.id === currentWorkFilter)?.name || '';
+  const earringsName = (pageContent.collections ?? defaultCollections).find(collection => collection.id === 'earrings')?.name || 'Серьги';
+  $('.mobile-selected-category').textContent = earringSeries.has(currentWorkFilter) ? `${earringsName} / ${selectedName}` : selectedName;
   currentWorkPage = 0;
   earringFilters.hidden = !(currentWorkFilter === 'earrings' || earringSeries.has(currentWorkFilter));
   $$('[data-filter]').forEach(other => {
