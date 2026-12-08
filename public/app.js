@@ -330,12 +330,22 @@ const categoryPages = $('.mobile-category-pages');
 const categoryBack = $('.mobile-categories-back');
 const categoryCollections = (pageContent.collections ?? defaultCollections).filter(collection => !earringSeries.has(collection.id));
 const matchingWorks = id => works.filter(work => work.types.some(type => type === id || (id === 'earrings' && earringSeries.has(type))));
+function enableCategoryPhotoSwipe(button, image, items) {
+  const images = [...new Set(items.map(item => item.image).filter(Boolean))];
+  if (images.length < 2) return;
+  let index = 0;
+  enablePhotoSwipe(button, step => {
+    index = (index + step + images.length) % images.length;
+    image.src = images[index];
+  });
+}
 earringFilters.querySelectorAll('[data-filter]').forEach(button => {
   const items = matchingWorks(button.dataset.filter);
   if (!items.length) { button.classList.add('empty-series'); return; }
   const image = document.createElement('img'); image.src = items[0].image; image.alt = ''; image.loading = 'lazy';
   const name = document.createElement('strong'); name.textContent = button.textContent;
   button.replaceChildren(image, name);
+  enableCategoryPhotoSwipe(button, image, items);
 });
 const populatedCategories = categoryCollections.map(collection => ({...collection, items: matchingWorks(collection.id)})).filter(collection => collection.items.length);
 const modelWord = count => count % 100 >= 11 && count % 100 <= 14 ? 'моделей' : count % 10 === 1 ? 'модель' : count % 10 >= 2 && count % 10 <= 4 ? 'модели' : 'моделей';
@@ -347,6 +357,7 @@ for (let i = 0; i < populatedCategories.length; i += 4) {
     const name = document.createElement('strong'); name.textContent = collection.name;
     const count = document.createElement('span'); count.textContent = `${collection.items.length} ${modelWord(collection.items.length)}`;
     button.append(image, name, count);
+    enableCategoryPhotoSwipe(button, image, collection.items);
     button.addEventListener('click', () => openMobileCategory(collection.id));
     page.append(button);
   });
@@ -374,7 +385,7 @@ $('.mobile-all-works').addEventListener('click', () => openMobileCategory('all')
 $('.category-prev').addEventListener('click', () => { if (categoryPage > 0) { categoryPage--; showCategoryPage(); } });
 $('.category-next').addEventListener('click', () => { if (categoryPage < categoryPages.children.length - 1) { categoryPage++; showCategoryPage(); } });
 let categoryTouchX = null;
-categoryPages.addEventListener('touchstart', event => { categoryTouchX = event.touches[0].clientX; }, {passive:true});
+categoryPages.addEventListener('touchstart', event => { categoryTouchX = event.target.closest('.mobile-category-card') ? null : event.touches[0].clientX; }, {passive:true});
 categoryPages.addEventListener('touchend', event => { if (categoryTouchX === null) return; const delta = event.changedTouches[0].clientX - categoryTouchX; categoryTouchX = null; if (Math.abs(delta) > 60) { categoryPage = Math.max(0, Math.min(categoryPages.children.length - 1, categoryPage + (delta < 0 ? 1 : -1))); showCategoryPage(); } }, {passive:true});
 showCategoryPage();
 function showWorkPage(scroll = false) {
