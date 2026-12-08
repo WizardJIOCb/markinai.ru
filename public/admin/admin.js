@@ -144,6 +144,7 @@ function renderProducts() {
   editor.append(el('p', 'Описание нужно для публикации. У скрытого черновика оно может быть пустым. Короткая подпись необязательна.', 'hint'));
   editor.append(field('Ссылка на публикацию, необязательно', product.source, v => product.source = v, 'url', 1000));
   const filters = el('fieldset', undefined, 'fieldset'); filters.append(el('legend', 'В каких подборках показывать'));
+  filters.append(el('p', 'Для серий серёг отметьте также подборку «Серьги». «Новинки», «Популярное» и «Архив» заполняются вручную.', 'hint'));
   state.collections.forEach(({id, name}) => filters.append(check(name, product.types.includes(id), checked => {
     product.types = checked ? [...new Set([...product.types, id])] : product.types.filter(t => t !== id);
   })));

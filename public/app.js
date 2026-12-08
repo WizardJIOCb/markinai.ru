@@ -65,10 +65,13 @@ $('.slide-counter span:last-child').textContent = '/ ' + String(stories.length).
 $('[data-filter="all"] span').textContent = works.length;
 const defaultCollections = [['earrings','Серьги'],['pendants','Подвески'],['rings','Кольца'],['wedding','Для невесты']].map(([id, name]) => ({id, name}));
 const filters = $('.filters');
+const earringFilters = $('.earring-filters');
+const earringSeries = new Set(['earrings-ice', 'earrings-russian', 'earrings-floral', 'earrings-knight', 'earrings-vintage', 'earrings-angels']);
 filters.querySelectorAll('[data-filter]:not([data-filter="all"])').forEach(button => button.remove());
 for (const collection of pageContent.collections ?? defaultCollections) {
   const button = document.createElement('button'); button.type = 'button'; button.dataset.filter = collection.id;
-  button.textContent = collection.name; button.setAttribute('aria-pressed', 'false'); filters.append(button);
+  button.textContent = collection.name; button.setAttribute('aria-pressed', 'false');
+  (earringSeries.has(collection.id) ? earringFilters : filters).append(button);
 }
 $('#selected-work').replaceChildren(new Option('Пока выбираю', 'Пока выбираю'), ...works.map(work => new Option(work.name, work.id)), new Option('Своя идея', 'Своя идея'));
 $('#empty-state').hidden = works.length > 0;
@@ -323,7 +326,7 @@ const mobileWorks = matchMedia('(max-width: 600px)');
 let currentWorkFilter = 'all';
 let currentWorkPage = 0;
 function showWorkPage(scroll = false) {
-  const filtered = workCards.filter(card => currentWorkFilter === 'all' || card.dataset.types.split(' ').includes(currentWorkFilter));
+  const filtered = workCards.filter(card => currentWorkFilter === 'all' || card.dataset.types.split(' ').some(type => type === currentWorkFilter || (currentWorkFilter === 'earrings' && earringSeries.has(type))));
   const pageSize = mobileWorks.matches ? 4 : 6;
   const pageCount = Math.ceil(filtered.length / pageSize);
   currentWorkPage = Math.min(currentWorkPage, Math.max(0, pageCount - 1));
@@ -346,8 +349,9 @@ function showWorkPage(scroll = false) {
 $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
   currentWorkFilter = button.dataset.filter;
   currentWorkPage = 0;
+  earringFilters.hidden = !(currentWorkFilter === 'earrings' || earringSeries.has(currentWorkFilter));
   $$('[data-filter]').forEach(other => {
-    const selected = other === button;
+    const selected = other === button || (other.dataset.filter === 'earrings' && earringSeries.has(currentWorkFilter));
     other.classList.toggle('is-current', selected);
     other.setAttribute('aria-pressed', String(selected));
   });

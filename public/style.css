@@ -106,6 +106,8 @@ button:active, a:active { transform: translateY(1px) scale(.98); }
 .dialog-actions .call-hint { font-size: 14px; line-height: 20px; color: var(--muted); }
 .dialog-actions .text-link { padding-block: var(--s8); min-height: 48px; background: transparent; text-align: left; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--s8); }
+.earring-filters { margin: calc(-1 * var(--s24)) 0 var(--s32); }
+.earring-filters[hidden] { display: none; }
 .filters button { display: inline-flex; align-items: center; gap: var(--s8); font-size: 14px; line-height: 20px; padding: var(--s8) var(--s16); min-height: 40px; color: var(--muted); border: 1px solid transparent; background: transparent; border-radius: 9999px; }
 .filters button:hover { background: var(--wash); color: var(--ink); }
 .filters button.is-current { background: var(--ink); color: white; }
