@@ -152,7 +152,7 @@ function addPreviewControls(photo, images, title, renderSlide) {
   }
   controls.append(control('Назад', '‹', -1), status, control('Вперёд', '›', 1));
   frame.append(controls);
-  if (!photo.closest('.work-card, .journal-card')) enablePhotoSwipe(photo, move);
+  if (!photo.closest('.journal-card')) enablePhotoSwipe(photo, move);
   frame.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -325,6 +325,58 @@ const workCards = $$('.work-card');
 const mobileWorks = matchMedia('(max-width: 600px)');
 let currentWorkFilter = 'all';
 let currentWorkPage = 0;
+const categoryArea = $('.mobile-categories');
+const categoryPages = $('.mobile-category-pages');
+const categoryBack = $('.mobile-categories-back');
+const categoryCollections = (pageContent.collections ?? defaultCollections).filter(collection => !earringSeries.has(collection.id));
+const matchingWorks = id => works.filter(work => work.types.some(type => type === id || (id === 'earrings' && earringSeries.has(type))));
+earringFilters.querySelectorAll('[data-filter]').forEach(button => {
+  const items = matchingWorks(button.dataset.filter);
+  if (!items.length) { button.classList.add('empty-series'); return; }
+  const image = document.createElement('img'); image.src = items[0].image; image.alt = ''; image.loading = 'lazy';
+  const name = document.createElement('strong'); name.textContent = button.textContent;
+  button.replaceChildren(image, name);
+});
+const populatedCategories = categoryCollections.map(collection => ({...collection, items: matchingWorks(collection.id)})).filter(collection => collection.items.length);
+const modelWord = count => count % 100 >= 11 && count % 100 <= 14 ? 'моделей' : count % 10 === 1 ? 'модель' : count % 10 >= 2 && count % 10 <= 4 ? 'модели' : 'моделей';
+for (let i = 0; i < populatedCategories.length; i += 4) {
+  const page = document.createElement('div'); page.className = 'mobile-category-page';
+  populatedCategories.slice(i, i + 4).forEach(collection => {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'mobile-category-card';
+    const image = document.createElement('img'); image.src = collection.items[0].image; image.alt = ''; image.loading = 'lazy';
+    const name = document.createElement('strong'); name.textContent = collection.name;
+    const count = document.createElement('span'); count.textContent = `${collection.items.length} ${modelWord(collection.items.length)}`;
+    button.append(image, name, count);
+    button.addEventListener('click', () => openMobileCategory(collection.id));
+    page.append(button);
+  });
+  categoryPages.append(page);
+}
+let categoryPage = 0;
+function showCategoryPage() {
+  [...categoryPages.children].forEach((page, index) => page.hidden = index !== categoryPage);
+  $('.category-prev').disabled = categoryPage === 0;
+  $('.category-next').disabled = categoryPage >= categoryPages.children.length - 1;
+  $('.category-dots').textContent = `${categoryPage + 1} / ${categoryPages.children.length}`;
+  $('.mobile-category-nav').hidden = categoryPages.children.length <= 1;
+}
+function openMobileCategory(id) {
+  document.querySelectorAll('[data-filter]').forEach(button => { if (button.dataset.filter === id) button.click(); });
+  $('#works').classList.add('mobile-category-open'); categoryBack.hidden = false;
+  categoryBack.scrollIntoView({behavior: scrollBehavior(), block: 'start'});
+}
+categoryBack.addEventListener('click', () => {
+  $('#works').classList.remove('mobile-category-open'); categoryBack.hidden = true;
+  document.querySelector('[data-filter="all"]').click();
+  $('.mobile-catalog-title').scrollIntoView({behavior: scrollBehavior(), block: 'start'});
+});
+$('.mobile-all-works').addEventListener('click', () => openMobileCategory('all'));
+$('.category-prev').addEventListener('click', () => { if (categoryPage > 0) { categoryPage--; showCategoryPage(); } });
+$('.category-next').addEventListener('click', () => { if (categoryPage < categoryPages.children.length - 1) { categoryPage++; showCategoryPage(); } });
+let categoryTouchX = null;
+categoryPages.addEventListener('touchstart', event => { categoryTouchX = event.touches[0].clientX; }, {passive:true});
+categoryPages.addEventListener('touchend', event => { if (categoryTouchX === null) return; const delta = event.changedTouches[0].clientX - categoryTouchX; categoryTouchX = null; if (Math.abs(delta) > 60) { categoryPage = Math.max(0, Math.min(categoryPages.children.length - 1, categoryPage + (delta < 0 ? 1 : -1))); showCategoryPage(); } }, {passive:true});
+showCategoryPage();
 function showWorkPage(scroll = false) {
   const filtered = workCards.filter(card => currentWorkFilter === 'all' || card.dataset.types.split(' ').some(type => type === currentWorkFilter || (currentWorkFilter === 'earrings' && earringSeries.has(type))));
   const pageSize = mobileWorks.matches ? 4 : 6;
@@ -375,7 +427,7 @@ function enablePageSwipe(target, change, canMove) {
     if (!reduceMotion.matches && from) target.animate([{transform:`translateX(${from}px)`}, {transform:'translateX(0)'}], {duration:250,easing});
   }
   target.addEventListener('touchstart', event => {
-    if (moving || event.touches.length !== 1 || event.target.closest('.preview-controls')) { start = null; return; }
+    if (moving || event.touches.length !== 1 || event.target.closest('.preview-controls') || (matchMedia('(max-width: 600px)').matches && event.target.closest('.work-card .swipe-photo'))) { start = null; return; }
     target.getAnimations().forEach(animation => animation.cancel());
     start = {x:event.touches[0].clientX, y:event.touches[0].clientY}; dragging = false; offset = 0;
   }, {passive:true});
