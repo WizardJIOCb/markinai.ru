@@ -132,6 +132,13 @@ function addPreviewControls(photo, images, title, renderSlide) {
   const status = document.createElement('span');
   status.setAttribute('aria-live', 'polite');
   status.textContent = `1 / ${images.length}`;
+  let workHint;
+  if (photo.closest('.work-card')) {
+    workHint = document.createElement('span');
+    workHint.className = 'work-swipe-hint';
+    workHint.textContent = `↔ Листайте фото · 1 / ${images.length}`;
+    frame.append(workHint);
+  }
   function move(step) {
     const index = (Number(photo.dataset.photoIndex || 0) + step + images.length) % images.length;
     photo.dataset.photoIndex = index;
@@ -141,6 +148,7 @@ function addPreviewControls(photo, images, title, renderSlide) {
       image.alt = `${title}. Фото ${index + 1} из ${images.length}`;
     }
     status.textContent = `${index + 1} / ${images.length}`;
+    if (workHint) workHint.textContent = `↔ Листайте фото · ${index + 1} / ${images.length}`;
   }
   function control(label, symbol, step) {
     const button = document.createElement('button');
