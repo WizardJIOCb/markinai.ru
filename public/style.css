@@ -531,7 +531,15 @@ dialog.is-closing::backdrop { opacity: 0; }
 }
 
 .work-swipe-hint { display: none; }
+/* Keep product photos unobstructed while retaining clickable desktop controls. */
+.works > .section-heading, .works > .gallery-help { display: none; }
+.works { padding-block-start: var(--s32); }
+.work-info .work-category { position: static; display: block; margin: 0 0 var(--s4); padding: 0; background: none; border-radius: 0; }
+@media (min-width: 601px) {
+  .work-card .preview-controls { position: static; width: fit-content; margin: var(--s8) auto 0; box-shadow: none; background: transparent; }
+}
 @media (max-width: 600px) {
+  .work-info .work-category { display: none; }
   .work-swipe-hint { display: block; margin-top: 8px; color: var(--muted); font: 400 11px/16px var(--font); text-align: center; }
 }
 
