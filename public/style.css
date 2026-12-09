@@ -125,6 +125,7 @@ button:active, a:active { transform: translateY(1px) scale(.98); }
 .work-info { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s16); padding-top: var(--s16); }
 .work-info h3 { font-size: 20px; line-height: 28px; font-weight: 500; }
 .work-info p { color: var(--muted); margin-top: var(--s4); font-size: 12px; line-height: 16px; }
+.work-info .work-price, .dialog-copy .work-price { color: var(--ink); margin-top: var(--s12); font-size: 18px; line-height: 28px; font-weight: 500; }
 .work-info>span { font-size: 12px; line-height: 16px; color: var(--muted); padding-top: var(--s4); }
 .collection-footer { display: flex; justify-content: space-between; align-items: center; gap: var(--s24); margin-top: var(--s40); }
 .collection-footer p { font-size: 12px; line-height: 16px; color: var(--muted); }

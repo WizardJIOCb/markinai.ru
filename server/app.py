@@ -368,7 +368,7 @@ def validate_content(data):
         if not isinstance(p.get('visible'), bool):
             fail('Проверьте видимость карточки.')
         row = dict(id=key, types=list(dict.fromkeys(types)), visible=p['visible'])
-        for field, label, maximum, required in [('name', 'Название', 150, True), ('category', 'Категория', 80, True), ('detail', 'Короткая подпись', 250, False), ('description', 'Описание', 5000, p['visible'])]:
+        for field, label, maximum, required in [('name', 'Название', 150, True), ('category', 'Категория', 80, True), ('detail', 'Короткая подпись', 250, False), ('description', 'Описание', 5000, p['visible']), ('price', 'Цена', 80, False)]:
             try:
                 row[field] = string(p.get(field, ''), label, maximum, required)
             except HTTPException as error:
@@ -466,6 +466,8 @@ def save_content():
                     product['types'] = list(dict.fromkeys([t for t in product['types'] if t in valid_ids] + [t for t in old_types if t in valid_ids and t not in {'earrings', 'pendants', 'rings', 'wedding'}]))
                 if isinstance(product, dict) and 'images' not in product:
                     product['images'] = previous.get(product.get('id'), {}).get('images', [])
+                if isinstance(product, dict) and 'price' not in product:
+                    product['price'] = previous.get(product.get('id'), {}).get('price', '')
         content = validate_content(document)
         db.execute('INSERT INTO revisions(document) VALUES (?)', (json.dumps(content, ensure_ascii=False),))
         db.execute('DELETE FROM revisions WHERE id NOT IN (SELECT id FROM revisions ORDER BY id DESC LIMIT 100)')

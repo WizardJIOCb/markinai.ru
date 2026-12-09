@@ -297,7 +297,7 @@ works.forEach((work, index) => {
   card.dataset.reveal = '';
   card.dataset.types = work.types.join(' ');
   card.style.setProperty('--reveal-delay', `${index % 3 * 80}ms`);
-  card.innerHTML = `<button type="button" class="work-photo media" data-work="${index}" aria-label="Рассмотреть: ${escapeHTML(work.name)}"><img src="${escapeHTML(work.image)}" alt="${escapeHTML(work.name)}, украшение Ирины Маркиной" loading="lazy" width="600" height="750"><span class="image-fallback" hidden>Фото не загрузилось. Откройте карточку, чтобы перейти к публикации.</span><span class="work-category">${escapeHTML(work.category)}</span></button><div class="work-info"><div><h3>${escapeHTML(work.name)}</h3><p>${escapeHTML(work.detail)}</p><button type="button" class="work-open text-link" data-work="${index}" aria-label="Подробнее: ${escapeHTML(work.name)}">Подробнее${arrow}</button></div><span>${String(index + 1).padStart(2, '0')}</span></div>`;
+  card.innerHTML = `<button type="button" class="work-photo media" data-work="${index}" aria-label="Рассмотреть: ${escapeHTML(work.name)}"><img src="${escapeHTML(work.image)}" alt="${escapeHTML(work.name)}, украшение Ирины Маркиной" loading="lazy" width="600" height="750"><span class="image-fallback" hidden>Фото не загрузилось. Откройте карточку, чтобы перейти к публикации.</span><span class="work-category">${escapeHTML(work.category)}</span></button><div class="work-info"><div><h3>${escapeHTML(work.name)}</h3><p>${escapeHTML(work.detail)}</p>${work.price ? `<p class="work-price">${escapeHTML(work.price)}</p>` : ''}<button type="button" class="work-open text-link" data-work="${index}" aria-label="Подробнее: ${escapeHTML(work.name)}">Подробнее${arrow}</button></div><span>${String(index + 1).padStart(2, '0')}</span></div>`;
   addPreviewControls(card.querySelector('.work-photo'), workPhotos[index], work.name);
   grid.append(card);
 });
@@ -681,6 +681,8 @@ $$('[data-work]').forEach(button => button.addEventListener('click', () => {
   $('#work-title').textContent = selectedWork.name;
   $('#work-type').textContent = `${selectedWork.category} · ${selectedWork.detail}`;
   $('#work-description').textContent = selectedWork.description;
+  $('#work-price').textContent = selectedWork.price || '';
+  $('#work-price').hidden = !selectedWork.price;
   $('#work-source').href = selectedWork.source || pageContent.sections.telegram;
   $('#work-source').hidden = !selectedWork.source;
   workDialog.showModal();

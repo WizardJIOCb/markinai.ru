@@ -141,6 +141,9 @@ function renderProducts() {
   editor.append(field('Короткая подпись', product.detail, v => product.detail = v, 'text', 250));
   editor.append(field('Описание в открытой карточке', product.description, v => product.description = v));
   ['name','category','detail','description'].forEach((key, i) => editor.querySelectorAll('input,textarea')[i].dataset.field = key);
+  const priceField = field('Цена, необязательно (например, от 4 500 ₽)', product.price || '', v => product.price = v, 'text', 80);
+  priceField.querySelector('input').dataset.field = 'price';
+  editor.append(priceField);
   editor.append(el('p', 'Описание нужно для публикации. У скрытого черновика оно может быть пустым. Короткая подпись необязательна.', 'hint'));
   editor.append(field('Ссылка на публикацию, необязательно', product.source, v => product.source = v, 'url', 1000));
   const filters = el('fieldset', undefined, 'fieldset'); filters.append(el('legend', 'В каких подборках показывать'));

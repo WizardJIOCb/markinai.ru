@@ -98,6 +98,20 @@ class CMSTest(unittest.TestCase):
             product['types'] = []
         self.assertEqual(self.save(saved, 3).status_code, 200)
         self.assertEqual(self.client.get('/api/content').json['content']['collections'], [])
+
+    def test_optional_price_roundtrip_and_legacy_save(self):
+        self.login()
+        doc = copy.deepcopy(self.seed)
+        doc['products'][0]['price'] = 'от 4 500 ₽'
+        self.assertEqual(self.save(doc).status_code, 200)
+        self.assertEqual(self.client.get('/api/content').json['content']['products'][0]['price'], 'от 4 500 ₽')
+        legacy = copy.deepcopy(self.seed)
+        self.assertEqual(self.save(legacy, 2).status_code, 200)
+        saved = self.client.get('/api/admin/content').json['content']
+        self.assertEqual(saved['products'][0]['price'], 'от 4 500 ₽')
+        saved['products'][0]['price'] = ''
+        self.assertEqual(self.save(saved, 3).status_code, 200)
+        self.assertEqual(self.client.get('/api/content').json['content']['products'][0]['price'], '')
         saved['collections'] = [{'id':'a', 'name':'Броши'}, {'id':'b', 'name':'броши'}]
         self.assertEqual(self.save(saved, 4).status_code, 400)
 
